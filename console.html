@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <title>경복궁 해설사 콘솔</title>
+  <style>
+    body { margin: 0; padding: 32px; background: #e9edf5; font-family: system-ui, "Malgun Gothic", sans-serif; color: #1b2a6b; }
+    h1 { margin: 0 0 4px; font-size: 1.3rem; }
+    p { margin: 0 0 24px; color: #6b7390; }
+    .row { display: flex; flex-wrap: wrap; gap: 32px; zoom: .75; }
+    figure { margin: 0; text-align: center; }
+    figcaption { margin-top: 14px; font-size: 1.2rem; font-weight: 700; }
+    /* 기기별 화면 크기(CSS px)와 상단 상태바·하단 제스처 영역 */
+    body, body[data-device="iphone17"] { --w: 402px; --h: 874px; --r: 66px; --bz: 12px; --st: 54px; --bt: 34px; }
+    body[data-device="mini"] { --w: 375px; --h: 812px; --r: 54px; --bz: 12px; --st: 50px; --bt: 34px; }
+    body[data-device="s23"] { --w: 360px; --h: 780px; --r: 40px; --bz: 8px; --st: 36px; --bt: 24px; }
+    body[data-device="mini"] .island { top: 0; width: 162px; height: 32px; border-radius: 0 0 20px 20px; }
+    body[data-device="s23"] .island { top: 12px; width: 12px; height: 12px; border-radius: 50%; }
+    body[data-device="s23"] .home { width: 90px; height: 4px; }
+    .phone { position: relative; width: var(--w); height: var(--h); border: var(--bz) solid #1c1c1e; border-radius: var(--r);
+             background: #fff; overflow: hidden; box-shadow: 0 20px 50px rgba(27, 42, 107, .2); }
+    .island { position: absolute; top: 11px; left: 50%; translate: -50%; width: 126px; height: 37px; border-radius: 20px; background: #000; z-index: 2; }
+    .status { height: var(--st); display: flex; justify-content: space-between; align-items: center; padding: 6px 30px 0 38px; font-weight: 600; font-size: 16px; color: #000; }
+    iframe { display: block; width: 100%; height: calc(var(--h) - var(--st) - var(--bt)); border: 0; }
+    .devices { position: sticky; bottom: 0; margin: 32px -32px -32px; padding: 12px 32px; background: #fff;
+               border-top: 1px solid #d9e4ff; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    .devices b { margin-right: 4px; }
+    .devices button { font: inherit; cursor: pointer; padding: 8px 14px; border-radius: 10px; border: 1px solid #d9e4ff; background: #fff; color: #1b2a6b; }
+    .devices button[aria-pressed="true"] { background: #2f6bff; border-color: #2f6bff; color: #fff; }
+    .devices small { color: #6b7390; margin-left: 4px; }
+    .flow { margin-top: 40px; max-width: 1000px; background: #fff; border-radius: 16px; padding: 20px 24px; }
+    .flow h2 { margin: 0 0 4px; font-size: 1.1rem; border-left: 4px solid #2f6bff; padding-left: 10px; }
+    .flow svg { width: 100%; height: auto; font-family: inherit; }
+    .flow .n rect { fill: #f3f5fa; stroke: #c9cfdd; }
+    .flow .r rect { fill: #eef3ff; stroke: #2f6bff; }
+    .flow .o rect { fill: #f3eeff; stroke: #7a5cff; }
+    .flow .t { font-size: 14px; font-weight: 700; fill: #1b2a6b; text-anchor: middle; dominant-baseline: central; }
+    .flow .s { font-size: 12px; fill: #6b7390; text-anchor: middle; dominant-baseline: central; }
+    .flow .a, .flow .l { stroke: #8a93ad; stroke-width: 1.5; fill: none; }
+    .flow .a { marker-end: url(#ah); }
+    .home { position: absolute; bottom: 8px; left: 50%; translate: -50%; width: 134px; height: 5px; border-radius: 3px; background: #000; }
+  </style>
+</head>
+<body>
+  <h1>경복궁 해설사 콘솔</h1>
+  <p>실제 index.html을 기기 화면 크기로 띄운 것이라 그대로 눌러 볼 수 있어요. 기기는 맨 아래에서 바꿀 수 있고, 해설사 대답은 서버를 켜야 나옵니다.</p>
+  <div class="row">
+    <figure><div class="phone"><div class="island"></div><div class="status"><span>9:41</span><span>●●● ▮</span></div><iframe src="index.html#route" title="동선 화면"></iframe><div class="home"></div></div><figcaption>동선</figcaption></figure>
+    <figure><div class="phone"><div class="island"></div><div class="status"><span>9:41</span><span>●●● ▮</span></div><iframe src="index.html#chat" title="해설사 화면"></iframe><div class="home"></div></div><figcaption>해설사</figcaption></figure>
+    <figure><div class="phone"><div class="island"></div><div class="status"><span>9:41</span><span>●●● ▮</span></div><iframe src="index.html#info" title="관람 정보 화면"></iframe><div class="home"></div></div><figcaption>관람 정보</figcaption></figure>
+  </div>
+
+  <section class="flow">
+    <h2>화면 플로우</h2>
+    <p>파랑: 동선 탭 안 · 보라: 다른 탭. 하단 탭으로는 언제든 세 화면을 오갈 수 있어요.</p>
+    <svg viewBox="0 0 1040 256" role="img" aria-label="왼쪽에서 오른쪽으로: 앱 열기에서 처음 방문과 다시 방문으로 나뉘어 동선 탭으로 들어가고, 동선 탭에서 다음 누름, 해설사 탭, 관람 정보 탭으로 갈라지며, 마지막 카드에서 관람 끝으로 이어진다.">
+      <defs><marker id="ah" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M2 1L8 5L2 9" fill="none" stroke="#8a93ad" stroke-width="1.5"/></marker></defs>
+      <g class="n"><rect x="20" y="108" width="120" height="44" rx="10"/><text class="t" x="80" y="130">앱 열기</text></g>
+      <g class="n"><rect x="180" y="60" width="150" height="56" rx="10"/><text class="t" x="255" y="78">처음 방문</text><text class="s" x="255" y="98">1번 광화문 펼침</text></g>
+      <g class="n"><rect x="180" y="144" width="150" height="56" rx="10"/><text class="t" x="255" y="162">다시 방문</text><text class="s" x="255" y="182">마지막 카드 펼침</text></g>
+      <g class="r"><rect x="360" y="102" width="200" height="56" rx="10"/><text class="t" x="460" y="120">동선 탭</text><text class="s" x="460" y="140">카드 펼침 · 여기서 찾아보세요</text></g>
+      <g class="r"><rect x="610" y="20" width="160" height="56" rx="10"/><text class="t" x="690" y="38">다음 누름</text><text class="s" x="690" y="58">봤음 표시 ↻ 다음 카드</text></g>
+      <g class="o"><rect x="610" y="102" width="160" height="56" rx="10"/><text class="t" x="690" y="120">해설사 탭</text><text class="s" x="690" y="140">건물 추천 질문</text></g>
+      <g class="o"><rect x="610" y="184" width="160" height="56" rx="10"/><text class="t" x="690" y="202">관람 정보 탭</text><text class="s" x="690" y="222">하단 탭으로 이동</text></g>
+      <g class="r"><rect x="880" y="20" width="140" height="56" rx="10"/><text class="t" x="950" y="38">관람 끝</text><text class="s" x="950" y="58">나가는 길 안내</text></g>
+      <path class="l" d="M140 130H160M160 88V172"/>
+      <path class="a" d="M160 88H178"/>
+      <path class="a" d="M160 172H178"/>
+      <path class="l" d="M330 88H345V172H330"/>
+      <path class="a" d="M345 130H358"/>
+      <path class="l" d="M560 130H585M585 48V212"/>
+      <path class="a" d="M585 48H608"/>
+      <path class="a" d="M585 130H608"/>
+      <path class="a" d="M585 212H608"/>
+      <path class="a" d="M770 48H878"/>
+      <text class="s" x="824" y="34">10번째 카드에서</text>
+    </svg>
+  </section>
+
+  <div class="devices" role="group" aria-label="프리뷰 기기">
+    <b>프리뷰 기기</b>
+    <button type="button" data-d="iphone17">iPhone 17</button>
+    <button type="button" data-d="mini">iPhone mini</button>
+    <button type="button" data-d="s23">Galaxy S23</button>
+    <small id="size"></small>
+  </div>
+<script>
+  const SIZES = { iphone17: "402 × 874", mini: "375 × 812", s23: "360 × 780" };
+  const buttons = document.querySelectorAll(".devices button");
+  function setDevice(d) {
+    if (!SIZES[d]) d = "iphone17";
+    document.body.dataset.device = d;
+    buttons.forEach((b) => b.setAttribute("aria-pressed", b.dataset.d === d));
+    document.getElementById("size").textContent = SIZES[d];
+    try { localStorage.setItem("console-device", d); } catch {}
+  }
+  buttons.forEach((b) => b.addEventListener("click", () => setDevice(b.dataset.d)));
+  let saved = null;
+  try { saved = localStorage.getItem("console-device"); } catch {}
+  setDevice(saved);
+</script>
+</body>
+</html>

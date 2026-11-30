@@ -1,0 +1,442 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>경복궁 해설사</title>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+  <style>
+    :root {
+      color-scheme: light;
+      --navy: #1b2a6b; --blue: #2f6bff; --sky: #eef3ff; --line: #d9e4ff;
+      --text: #2b3350; --muted: #6b7390; --ok: #1f9d6b;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0; height: 100dvh; display: flex; flex-direction: column;
+      font-family: system-ui, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
+      color: var(--text); line-height: 1.6;
+      background:
+        radial-gradient(circle at 0 0, #dfe8ff 0, transparent 220px),
+        radial-gradient(circle at 100% 0, #ece4ff 0, transparent 200px),
+        #fff;
+    }
+    header, main, nav { width: 100%; max-width: 640px; margin: 0 auto; }
+    header { padding: 16px 16px 4px; }
+    h1 { margin: 0; font-size: 1.35rem; color: var(--navy); }
+    h2 { margin: 0; font-size: 1.1rem; color: var(--navy); border-left: 4px solid var(--blue); padding-left: 10px; }
+    main { flex: 1; overflow-y: auto; padding: 12px 16px 16px; }
+    [hidden] { display: none !important; }
+    button { font: inherit; cursor: pointer; border-radius: 10px; padding: 10px 14px; }
+    button.primary { background: var(--blue); color: #fff; border: 0; }
+    button.secondary { background: #fff; color: var(--blue); border: 1px solid var(--line); }
+    a { color: var(--blue); }
+
+    /* 동선 */
+    .progress { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; margin-bottom: 6px; }
+    .progress small { color: var(--muted); }
+    .bar { height: 6px; background: var(--sky); border-radius: 3px; margin-bottom: 14px; }
+    .bar div { height: 100%; width: 0; background: var(--blue); border-radius: 3px; transition: width .3s; }
+    .linkish { background: none; border: 0; padding: 0; color: var(--blue); text-decoration: underline; font-size: .9rem; }
+    .mapbox { position: relative; height: 55dvh; min-height: 320px; border: 1px solid var(--line); border-radius: 14px; overflow: hidden; }
+    #map { height: 100%; }
+    #locate { position: absolute; z-index: 1000; right: 10px; bottom: 10px; padding: 8px 12px; font-size: .9rem;
+              box-shadow: 0 2px 8px rgba(27, 42, 107, .2); }
+    #locmsg { margin: 6px 0 12px; font-size: .85rem; color: var(--muted); min-height: 1.2em; }
+    .pin span { display: grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; background: #fff;
+                color: var(--blue); border: 2px solid var(--blue); font-weight: 700; font-size: 12px; box-shadow: 0 1px 4px rgba(0, 0, 0, .25); }
+    .pin.seen span { border-color: var(--ok); color: var(--ok); }
+    .pin.on span { background: var(--blue); color: #fff; }
+    .arrow i { display: block; width: 0; height: 0; margin: 0 auto; border-top: 6px solid transparent;
+               border-bottom: 6px solid transparent; border-left: 11px solid var(--blue); }
+    /* 내 위치: 아래 끝이 실제 위치를 가리키는 물방울 핀 */
+    .me span { display: grid; place-items: center; width: 30px; height: 30px; border-radius: 50% 50% 50% 0;
+               transform: rotate(-45deg); background: #ff5a36; border: 2px solid #fff; box-shadow: 0 2px 6px rgba(0, 0, 0, .35); }
+    .me b { transform: rotate(45deg); color: #fff; font-size: 12px; }
+    ol { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+    details { background: #fff; border: 1px solid var(--line); border-radius: 14px; scroll-margin-top: 8px; }
+    details[open] { border-color: var(--blue); box-shadow: 0 4px 16px rgba(47, 107, 255, .12); }
+    summary { list-style: none; display: flex; gap: 12px; align-items: center; padding: 12px 14px; cursor: pointer; }
+    summary::-webkit-details-marker { display: none; }
+    .num { flex: none; width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center;
+           background: var(--sky); color: var(--blue); font-weight: 700; font-size: .9rem; }
+    details[open] .num { background: var(--blue); color: #fff; }
+    .seen .num { background: #e3f6ee; color: var(--ok); }
+    .seen summary b { color: var(--muted); }
+    summary b { display: block; color: var(--navy); }
+    summary small { color: var(--muted); }
+    .body { padding: 0 14px 14px 56px; }
+    .find { display: flex; gap: 8px; align-items: center; background: var(--sky); color: var(--navy);
+            border-radius: 10px; padding: 8px 10px; margin: 0 0 10px; font-size: .95rem; }
+    .find svg { flex: none; }
+    .body p { margin: 0 0 12px; }
+    .actions { display: flex; gap: 8px; flex-wrap: wrap; }
+    .done { margin-top: 14px; padding: 16px; border-radius: 14px; background: var(--sky); color: var(--navy); }
+    .done p { margin: 0 0 8px; }
+
+    /* 해설사 */
+    #chat:not([hidden]) { display: flex; flex-direction: column; height: 100%; }
+    #log { flex: 1; overflow-y: auto; display: flex; flex-direction: column; gap: 8px; padding: 12px 0; }
+    .msg { padding: 10px 14px; border-radius: 14px; max-width: 85%; white-space: pre-wrap; }
+    .user { align-self: flex-end; background: var(--blue); color: #fff; }
+    .bot { align-self: flex-start; background: #fff; border: 1px solid var(--line); }
+    .err { align-self: flex-start; background: #fdecea; color: #8a1c13; }
+    .err button { display: block; margin-top: 6px; padding: 4px 10px; background: #fff; color: #8a1c13; border: 1px solid #f3c2bd; }
+    .pending { color: var(--muted); }
+    .ctx { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-top: 10px;
+           background: var(--sky); color: var(--navy); border-radius: 10px; padding: 8px 12px; font-size: .9rem; }
+    .chips { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; }
+    .chip { background: #fff; color: var(--blue); border: 1px solid var(--line); border-radius: 999px; padding: 6px 12px; font-size: .9rem; }
+    form { display: flex; gap: 8px; }
+    input { flex: 1; min-width: 0; padding: 12px; font: inherit; border: 1px solid var(--line); border-radius: 10px; }
+    button:disabled { opacity: .5; }
+
+    /* 관람 정보 */
+    .card { background: #fff; border: 1px solid var(--line); border-radius: 14px; padding: 14px; margin-top: 10px; }
+    .card h3 { margin: 0 0 6px; font-size: 1rem; color: var(--navy); display: flex; align-items: center; gap: 8px; }
+    .card p { margin: 0; }
+    .card ul { margin: 0; padding-left: 18px; }
+    .card li + li { margin-top: 4px; }
+    .card.key { background: var(--sky); border-color: var(--blue); }
+    .ico { flex: none; width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; background: var(--sky); color: var(--blue); }
+    .key .ico { background: #fff; }
+    .btns { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+    .btns a { text-decoration: none; border-radius: 10px; padding: 8px 12px; font-size: .9rem; }
+    .btns a.primary { background: var(--blue); color: #fff; }
+    .btns a.secondary { background: #fff; border: 1px solid var(--line); }
+    .muted { color: var(--muted); font-size: .9rem; }
+
+    nav { display: flex; border-top: 1px solid var(--line); background: #fff; }
+    nav a { flex: 1; text-align: center; padding: 10px 0 12px; color: var(--muted); text-decoration: none; font-size: .9rem; }
+    nav a[aria-current="page"] { color: var(--blue); font-weight: 700; box-shadow: inset 0 3px 0 var(--blue); }
+  </style>
+</head>
+<body>
+<header><h1>경복궁 해설사</h1></header>
+<main>
+  <section id="route" class="view" aria-labelledby="route-h">
+    <div class="progress">
+      <h2 id="route-h">추천 동선</h2>
+      <small><span id="count">0</span> / 10곳 · 약 1시간 30분</small>
+    </div>
+    <div class="bar" aria-hidden="true"><div id="bar"></div></div>
+    <div class="mapbox" id="mapbox">
+      <div id="map" role="application" aria-label="경복궁 지도. 번호를 누르면 해당 건물 설명이 펼쳐져요."></div>
+      <button class="primary" id="locate" type="button">내 위치 보기</button>
+    </div>
+    <p id="locmsg" aria-live="polite"></p>
+    <ol id="stops"></ol>
+    <div class="done" id="done" hidden>
+      <p><b>10곳을 모두 봤어요.</b></p>
+      <p>북쪽 신무문으로 나가거나, 왔던 길로 광화문까지 돌아갈 수 있어요.</p>
+    </div>
+    <p><button class="linkish" id="reset">처음부터 다시</button></p>
+  </section>
+
+  <section id="chat" class="view" hidden aria-labelledby="chat-h">
+    <h2 id="chat-h">해설사에게 묻기</h2>
+    <div class="ctx" id="ctx" hidden><span><b id="ctx-name"></b>에 대해 묻는 중</span><a href="#route">동선으로 돌아가기</a></div>
+    <div id="log" aria-live="polite">
+      <div class="msg bot">안녕하세요! 경복궁 해설사예요. 궁금한 걸 물어보거나 아래 질문을 눌러 보세요.</div>
+    </div>
+    <div class="chips" id="chips"></div>
+    <form id="form">
+      <label for="q" hidden>질문</label>
+      <input id="q" maxlength="500" placeholder="질문을 입력하세요" autocomplete="off" required>
+      <button class="primary">보내기</button>
+    </form>
+  </section>
+
+  <section id="info" class="view" hidden aria-labelledby="info-h">
+    <h2 id="info-h">관람 정보</h2>
+    <div class="card key">
+      <h3><span class="ico"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></span>가기 전에 확인하세요</h3>
+      <p>관람 시간, 휴궁일, 입장료, 한복 입장 혜택은 자주 바뀌어요. 공식 사이트에서 오늘 정보를 확인하세요.</p>
+      <div class="btns"><a class="primary" href="https://royal.khs.go.kr/" target="_blank" rel="noopener">공식 사이트에서 확인</a></div>
+    </div>
+    <div class="card">
+      <h3><span class="ico"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 21s-7-6.2-7-12a7 7 0 0 1 14 0c0 5.8-7 12-7 12z"/><circle cx="12" cy="9" r="2.5"/></svg></span>오시는 길</h3>
+      <ul>
+        <li>지하철 3호선 경복궁역 5번 출구 쪽이 가장 가까워요.</li>
+        <li>5호선 광화문역에서 내려 광화문 광장을 지나 정문으로 들어갈 수도 있어요.</li>
+      </ul>
+      <div class="btns">
+        <a class="secondary" href="https://map.naver.com/p/search/%EA%B2%BD%EB%B3%B5%EA%B6%81" target="_blank" rel="noopener">네이버 지도</a>
+        <a class="secondary" href="https://map.kakao.com/link/search/%EA%B2%BD%EB%B3%B5%EA%B6%81" target="_blank" rel="noopener">카카오맵</a>
+      </div>
+    </div>
+    <div class="card">
+      <h3><span class="ico"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 19l4-14h8l4 14"/><path d="M6 13h12"/></svg></span>관람 팁</h3>
+      <ul>
+        <li>추천 동선을 다 돌면 약 1시간 30분~2시간 걸려요. <a href="#route">동선 보기</a></li>
+        <li>바닥이 흙과 박석이라 편한 신발이 좋아요.</li>
+        <li>그늘이 적어요. 여름엔 모자와 물을 챙기세요.</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h3><span class="ico"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z"/></svg></span>함께 즐길 거리</h3>
+      <ul>
+        <li><b>수문장 교대의식</b>: 광화문 앞에서 열려요. 시간은 공식 사이트에서 확인하세요.</li>
+        <li><b>국립고궁박물관</b>: 광화문 안쪽 서편, 조선 왕실 유물 전시</li>
+        <li><b>국립민속박물관</b>: 경복궁 동북쪽</li>
+      </ul>
+    </div>
+    <p class="muted">더 궁금한 게 있으면 <a href="#chat">해설사에게 물어보세요</a>.</p>
+  </section>
+</main>
+<nav aria-label="화면">
+  <a href="#route">동선</a>
+  <a href="#chat">해설사</a>
+  <a href="#info">관람 정보</a>
+</nav>
+<script>
+  // 내용을 고치려면 이 목록만 수정하세요. 사실 확인 전 초안입니다.
+  const STOPS = [
+    // pos: 지도 핀 위치(위도, 경도). OpenStreetMap 건물 위치에 눈으로 맞춘 값이라 10~20m 오차가 있을 수 있음
+    { name: "광화문", pos: [37.5759, 126.9769], sum: "경복궁의 정문", find: "문 앞 넓은 단(월대)과 해태상",
+      body: "경복궁 남쪽의 정문으로, 가운데 문은 왕이 지나던 길이에요. 일제강점기에 옮겨지고 한국전쟁 때 불탔다가 2010년 원래 자리에 다시 세웠어요. 문 앞 월대는 2023년에 복원됐어요." },
+    { name: "흥례문 · 영제교", pos: [37.5772, 126.9769], sum: "궁 안으로 들어가는 두 번째 문과 돌다리", find: "다리 양옆 물길 둑의 돌짐승(천록)",
+      body: "광화문과 근정전 사이의 문이에요. 문 안쪽의 영제교는 궁으로 흐르는 물길(금천) 위에 놓인 돌다리로, 나쁜 기운을 막는다는 뜻이 담겨 있어요." },
+    { name: "근정전", pos: [37.5786, 126.9770], sum: "즉위식과 조회를 하던 가장 큰 건물", find: "마당에 줄지어 선 품계석",
+      body: "경복궁의 정전이자 국보예요. 왕의 즉위식, 신하들의 조회, 외국 사신 접견 같은 큰 행사를 치렀어요. 마당의 품계석은 신하들이 벼슬 순서대로 서던 자리를 표시해요." },
+    { name: "사정전", pos: [37.5791, 126.9770], sum: "왕이 신하와 나랏일을 의논하던 집무실", find: "양옆의 만춘전과 천추전",
+      body: "왕이 매일 신하들과 회의하고 공부(경연)하던 편전이에요. 근정전이 행사장이라면 사정전은 실제로 일하던 사무실이에요." },
+    { name: "수정전 · 경회루", pos: [37.5797, 126.9759], sum: "집현전 자리, 그리고 연못 위 잔치 누각", find: "연못에 비친 경회루와 돌기둥",
+      body: "수정전은 세종 때 집현전이 있던 자리예요. 경회루는 연못 위에 세운 큰 누각으로, 나라의 잔치와 외국 사신 접대를 하던 곳이며 국보예요." },
+    { name: "강녕전 · 교태전", pos: [37.5797, 126.9770], sum: "왕과 왕비가 생활하던 곳", find: "교태전 뒤뜰 아미산의 굴뚝",
+      body: "강녕전은 왕의 침전, 교태전은 왕비의 침전이에요. 두 건물 모두 지붕 꼭대기의 용마루가 없는 것이 특징이에요. 교태전 뒤 계단식 화단 아미산에는 무늬를 새긴 굴뚝이 있어요." },
+    { name: "자경전", pos: [37.5804, 126.9782], sum: "대비를 위해 지은 건물", find: "십장생 무늬 굴뚝과 꽃담",
+      body: "고종 때 대비(신정왕후)를 위해 지은 건물이에요. 오래 살기를 바라는 십장생 무늬 굴뚝과 꽃무늬 담장이 유명해요." },
+    { name: "향원정", pos: [37.5822, 126.9771], sum: "연못 섬 위의 육각 정자", find: "정자로 건너가는 다리(취향교)",
+      body: "고종 때 연못 한가운데 섬에 지은 2층 육각 정자예요. 사계절 풍경이 아름다워 사진 찍기 좋은 곳이에요." },
+    { name: "건청궁", pos: [37.5830, 126.9772], sum: "처음 전등을 밝힌 곳, 을미사변의 현장", find: "근처의 '전기 발상지' 표석",
+      body: "고종과 명성황후가 머물던 곳이에요. 1887년 우리나라 궁궐에서 처음으로 전등을 밝혔고, 1895년 명성황후가 시해된 을미사변이 일어난 곳이기도 해요." },
+    { name: "집옥재", pos: [37.58345, 126.9761], sum: "고종의 서재", find: "중국풍 벽돌 벽",
+      body: "고종이 책을 두고 외국 사신을 만나던 서재예요. 다른 전각과 달리 벽돌을 쓴 중국풍 건물이에요." },
+  ];
+
+  const list = document.getElementById("stops");
+  const eye = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>';
+  list.innerHTML = STOPS.map((s, i) => `
+    <li><details data-i="${i}">
+      <summary><span class="num">${i + 1}</span><span><b>${s.name}</b><small>${s.sum}</small></span></summary>
+      <div class="body">
+        <p class="find">${eye}<span>여기서 찾아보세요: ${s.find}</span></p>
+        <p>${s.body}</p>
+        <div class="actions">
+          <button class="primary next">${i + 1 < STOPS.length ? `다음: ${STOPS[i + 1].name}` : "관람 끝"}</button>
+          <button class="secondary ask">해설사에게 묻기</button>
+        </div>
+      </div>
+    </details></li>`).join("");
+  const items = [...list.querySelectorAll("details")];
+
+  // 브라우저 저장소가 막혀 있어도(사생활 보호 모드) 화면은 동작해야 함
+  let state = { seen: [], open: 0 };
+  try { state = { ...state, ...JSON.parse(localStorage.getItem("gbg-route")) }; } catch {}
+  const save = () => { try { localStorage.setItem("gbg-route", JSON.stringify(state)); } catch {} };
+
+  // 지도: Leaflet을 못 불러오면(오프라인 등) 지도만 숨기고 목록은 그대로 동작
+  let map = null, pins = [], fitted = false;
+  const pinIcon = (i) => {
+    const seen = state.seen.includes(i);
+    return L.divIcon({ className: "pin" + (seen ? " seen" : "") + (items[i].open ? " on" : ""),
+                       html: `<span>${seen ? "✓" : i + 1}</span>`, iconSize: [26, 26] });
+  };
+  if (window.L) {
+    map = L.map("map", { scrollWheelZoom: false, zoomSnap: 0.5 });
+    L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", { maxZoom: 19, attribution: "&copy; OpenStreetMap" }).addTo(map);
+    // 동선: 점선으로 순서대로 잇고, 구간 가운데에 진행 방향 화살표
+    // shortcut: 건물 사이를 직선으로 이어서 실제 걷는 길(담장·문)과는 다름, 실제 길이 필요하면 경로 좌표를 따로 그려야 함
+    L.polyline(STOPS.map((s) => s.pos), { color: "#2f6bff", weight: 3, opacity: 0.7, dashArray: "6 6", interactive: false }).addTo(map);
+    STOPS.slice(1).forEach((s, k) => {
+      const [a, b] = [STOPS[k].pos, s.pos];
+      const deg = Math.atan2(-(b[0] - a[0]), (b[1] - a[1]) * Math.cos(a[0] * Math.PI / 180)) * 180 / Math.PI;
+      L.marker([(a[0] + b[0]) / 2, (a[1] + b[1]) / 2], { interactive: false, keyboard: false,
+        icon: L.divIcon({ className: "arrow", html: `<i style="transform:rotate(${deg}deg)"></i>`, iconSize: [12, 12] }) }).addTo(map);
+    });
+    pins = STOPS.map((s, i) => L.marker(s.pos, { title: s.name, icon: pinIcon(i), zIndexOffset: 500 }).addTo(map).on("click", () => openStop(i)));
+  } else {
+    document.getElementById("mapbox").hidden = true;
+  }
+
+  // 현위치: 버튼을 눌렀을 때만 권한을 묻고, 위치는 이 브라우저 밖으로 보내지 않음
+  const locmsg = document.getElementById("locmsg");
+  const palace = window.L && L.latLngBounds(STOPS.map((s) => s.pos)).pad(0.5);
+  let me = null, acc = null, watching = false;
+  document.getElementById("locate").addEventListener("click", () => {
+    if (me) return map.panTo(me.getLatLng());
+    if (!navigator.geolocation || !isSecureContext) {
+      locmsg.textContent = "이 브라우저에서는 위치를 볼 수 없어요. (https 주소에서만 동작해요)";
+      return;
+    }
+    if (watching) return;
+    watching = true;
+    locmsg.textContent = "위치를 찾는 중…";
+    navigator.geolocation.watchPosition((p) => {
+      const ll = [p.coords.latitude, p.coords.longitude];
+      const first = !me;
+      if (first) {
+        acc = L.circle(ll, { radius: p.coords.accuracy, stroke: false, fillColor: "#2f6bff", fillOpacity: 0.12, interactive: false }).addTo(map);
+        me = L.marker(ll, { title: "내 위치", keyboard: false, zIndexOffset: 1000,
+          icon: L.divIcon({ className: "me", html: "<span><b>나</b></span>", iconSize: [30, 30], iconAnchor: [15, 38] }) }).addTo(map);
+      } else {
+        me.setLatLng(ll);
+        acc.setLatLng(ll).setRadius(p.coords.accuracy);
+      }
+      const inside = palace.contains(ll);
+      locmsg.textContent = inside
+        ? `주황색 '나' 핀이 내 위치예요. (오차 약 ${Math.round(p.coords.accuracy)}m)`
+        : "지금은 경복궁 밖에 있어요. 버튼을 다시 누르면 내 위치로 이동해요.";
+      if (first && inside) map.panTo(ll);
+    }, (e) => {
+      watching = false;
+      locmsg.textContent = e.code === 1
+        ? "위치 권한이 꺼져 있어요. 브라우저 설정에서 허용해 주세요."
+        : "위치를 가져오지 못했어요. 잠시 후 다시 눌러 주세요.";
+    }, { enableHighAccuracy: true });
+  });
+
+  function paint() {
+    items.forEach((d, i) => {
+      const seen = state.seen.includes(i);
+      d.classList.toggle("seen", seen);
+      d.querySelector(".num").textContent = seen ? "✓" : i + 1;
+    });
+    document.getElementById("count").textContent = state.seen.length;
+    document.getElementById("bar").style.width = (state.seen.length / STOPS.length) * 100 + "%";
+    document.getElementById("done").hidden = state.seen.length < STOPS.length;
+    pins.forEach((p, i) => p.setIcon(pinIcon(i)));
+  }
+
+  function openStop(i) {
+    items[i].open = true;
+    items[i].scrollIntoView({ behavior: "smooth", block: "start" });
+  }
+
+  items.forEach((d, i) => d.addEventListener("toggle", () => {
+    paint(); // 펼친 카드의 지도 핀 강조
+    if (!d.open) return;
+    items.forEach((o) => { if (o !== d) o.open = false; }); // 한 번에 하나만 펼침
+    state.open = i;
+    save();
+    if (fitted) map.panTo(STOPS[i].pos);
+  }));
+
+  list.addEventListener("click", (e) => {
+    const d = e.target.closest("details");
+    const i = Number(d?.dataset.i);
+    if (e.target.closest(".next")) {
+      if (!state.seen.includes(i)) state.seen.push(i);
+      d.open = false;
+      if (i + 1 < STOPS.length) openStop(i + 1);
+      else document.getElementById("done").scrollIntoView({ behavior: "smooth" });
+      paint();
+      save();
+    } else if (e.target.closest(".ask")) {
+      const name = STOPS[i].name;
+      document.getElementById("ctx-name").textContent = name;
+      document.getElementById("ctx").hidden = false;
+      setChips([`${name}에 얽힌 이야기 해줘`, `${name}에서 꼭 볼 것은?`, `${name} 다음엔 어디로 가?`]);
+      location.hash = "#chat";
+    }
+  });
+
+  document.getElementById("reset").addEventListener("click", () => {
+    state = { seen: [], open: 0 };
+    paint();
+    save();
+    openStop(0);
+  });
+
+  // 하단 탭: 주소의 #route / #chat / #info 로 화면 전환
+  const views = [...document.querySelectorAll(".view")];
+  function showTab() {
+    const id = views.some((v) => "#" + v.id === location.hash) ? location.hash.slice(1) : "route";
+    views.forEach((v) => (v.hidden = v.id !== id));
+    document.querySelectorAll("nav a").forEach((a) => (a.hash === "#" + id ? a.setAttribute("aria-current", "page") : a.removeAttribute("aria-current")));
+    window.scrollTo(0, 0);
+    // 숨겨진 상태에선 지도 크기를 잴 수 없어서, 동선 탭이 보일 때 맞춤
+    if (id === "route" && map) {
+      map.invalidateSize();
+      if (!fitted) { map.fitBounds(STOPS.map((s) => s.pos), { padding: [16, 16] }); fitted = true; }
+    }
+  }
+  addEventListener("hashchange", showTab);
+  showTab();
+  paint();
+  items[Math.min(state.open, STOPS.length - 1)].open = true;
+
+  // 해설사(챗봇)
+  const log = document.getElementById("log");
+  const form = document.getElementById("form");
+  const q = document.getElementById("q");
+  let previousId = null;
+
+  const chips = document.getElementById("chips");
+  const sendBtn = form.querySelector("button");
+  let busy = false;
+
+  function add(text, cls) {
+    const div = document.createElement("div");
+    div.className = "msg " + cls;
+    div.textContent = text;
+    log.append(div);
+    log.scrollTop = log.scrollHeight;
+    return div;
+  }
+
+  function setChips(list) {
+    chips.replaceChildren(...list.map((t) => {
+      const b = document.createElement("button");
+      b.type = "button";
+      b.className = "chip";
+      b.textContent = t;
+      b.onclick = () => send(t);
+      return b;
+    }));
+    chips.hidden = false;
+  }
+  setChips(["경복궁은 언제 지어졌어?", "1시간이면 어디를 봐야 해?", "근정전은 뭐 하던 곳이야?"]);
+
+  async function send(message, retry = false) {
+    if (busy) return;
+    busy = sendBtn.disabled = true;
+    chips.hidden = true;
+    if (!retry) add(message, "user");
+    const wait = add("해설사가 답을 찾고 있어요…", "bot pending");
+    try {
+      const r = await fetch("/api/chat", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ message, previousId }),
+      });
+      const data = await r.json().catch(() => ({}));
+      if (!r.ok) throw new Error(data.error || "지금은 대답할 수 없어요.");
+      previousId = data.id;
+      wait.remove();
+      add(data.text, "bot");
+    } catch (err) {
+      wait.remove();
+      // 서버가 준 안내만 보여 주고, 네트워크 오류 원문(영어)은 숨김
+      const box = add(err.name === "Error" ? err.message : "연결에 실패했어요. 인터넷을 확인해 주세요.", "err");
+      const again = document.createElement("button");
+      again.textContent = "다시 보내기";
+      again.onclick = () => { box.remove(); send(message, true); };
+      box.append(again);
+    } finally {
+      busy = sendBtn.disabled = false;
+    }
+  }
+
+  form.addEventListener("submit", (e) => {
+    e.preventDefault();
+    const message = q.value.trim();
+    if (!message) return;
+    q.value = "";
+    send(message);
+  });
+</script>
+</body>
+</html>
