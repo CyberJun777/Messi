@@ -78,12 +78,12 @@
     /* 왕이 먼저, 궁녀·신하·강아지가 뒤따라 왼→오로 달려 나갔다가, 좌우를 뒤집어 로고 위로 왼쪽 위까지 되돌아감 */
     #splash .run { position: absolute; left: 0; top: calc(50% + 175px); display: flex; align-items: flex-end; gap: 2px;
                    transform: translateX(calc(-100% - 170px)); }
-    #splash .king { animation: sp-loop 2.3s 1s linear forwards; }
-    #splash .crew { animation: sp-loop 2.9s 1.35s linear forwards; }
-    #splash .flip { display: block; position: relative; animation: sp-face 2.3s 1s linear forwards; }
-    #splash .crew .flip { animation-duration: 2.9s; animation-delay: 1.35s; }
+    #splash .king { animation: sp-loop 3s 1s linear forwards; }
+    #splash .crew { animation: sp-loop 3.7s 1.35s linear forwards; }
+    #splash .flip { display: block; position: relative; animation: sp-face 3s 1s linear forwards; }
+    #splash .crew .flip { animation-duration: 3.7s; animation-delay: 1.35s; }
     #splash .run img { display: block; height: auto; }
-    #splash .bob { transform-origin: 50% 100%; animation: sp-bob .2s ease-in-out infinite alternate; }
+    #splash .bob { transform-origin: 50% 100%; animation: sp-bob .24s ease-in-out infinite alternate; }
     /* crew 자식 순서: 말풍선 2개, 궁녀, 신하, 강아지 */
     #splash .crew .flip:nth-child(4) img { animation-duration: .17s; animation-delay: -.08s; }
     #splash .crew .flip:nth-child(5) img { animation-duration: .14s; margin-left: 4px; }
@@ -103,6 +103,26 @@
     @keyframes sp-pop { from { transform: scale(0) translateY(16px); opacity: 0; } }
     @keyframes sp-jolt { 25% { transform: translateY(-10px) rotate(-12deg); } 55% { transform: translateY(3px) rotate(8deg); } 80% { transform: rotate(-3deg); } }
     @keyframes sp-rise { from { opacity: 0; transform: translateY(10px); } }
+
+    /* 입궐 전환: 3D 대궐 문(문틀 그림 + 문짝 두 짝)이 보는 쪽으로 열리고, 흰 빛이 차올랐다 걷히며 동선이 드러남 */
+    #gate { position: fixed; inset: 0; z-index: 2500; background: var(--wall); overflow: hidden; }
+    #gate .stage { position: absolute; top: 0; left: 50%; height: 100%; aspect-ratio: 780 / 1386; transform: translateX(-50%); perspective: 1200px; }
+    #gate .frame { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 2; }
+    /* 문 자리(문틀 그림에서 잰 값): 좌우 20.4%, 위 45.4%, 아래 17.9% */
+    #gate .doorway { position: absolute; left: 20.4%; right: 20.4%; top: 45.4%; bottom: 17.9%; display: flex; z-index: 1; transform-style: preserve-3d; }
+    #gate .doorway.front { z-index: 3; } /* 문짝은 문틀 앞: 열릴 때 기둥 앞으로 젖혀지는 모습이 보이게 */
+    #gate .light { position: absolute; inset: 0; background: #fff; opacity: 0; transition: opacity .5s .3s, box-shadow 1.2s .5s ease-out; }
+    #gate .door { flex: 1; min-width: 0; height: 100%; transition: transform 1.6s .15s cubic-bezier(.45, 0, .25, 1); }
+    #gate .door.l { transform-origin: 0 50%; } #gate .door.r { transform-origin: 100% 50%; }
+    #gate.open .door.l { transform: rotateY(-100deg); }
+    #gate.open .door.r { transform: rotateY(100deg); }
+    #gate.open .light { opacity: 1; box-shadow: 0 0 70px 36px #fff; }
+    #gate.open { animation: through .8s 1.45s cubic-bezier(.5, 0, .75, 0) forwards, gone 0s 2.1s forwards; transform-origin: 50% 60%; }
+    @keyframes through { to { transform: scale(2.4); } }
+    @keyframes gone { to { visibility: hidden; } }
+    #flash { position: fixed; inset: 0; z-index: 2600; background: #fff; opacity: 0; pointer-events: none; }
+    #gate.open + #flash { animation: flash 1.6s 1.55s ease-in-out forwards; }
+    @keyframes flash { 0% { opacity: 0; } 30%, 55% { opacity: 1; } 100% { opacity: 0; } }
 
     /* 로그인 (화면과 흐름만, 실제 인증은 아직 없음) */
     body.on-login main { padding: 0; }
@@ -257,6 +277,15 @@
     <span class="flip"><img src="images/dog.webp" alt="" width="70" height="56" class="bob"></span>
   </div>
 </div>
+<!-- 입궐 전환: 로그인 화면에서 들어갈 때 대궐 문이 열림 (그림은 숨겨 둔 채 미리 불러 둠) -->
+<div id="gate" hidden aria-hidden="true">
+  <div class="stage">
+    <div class="doorway"><i class="light"></i></div>
+    <img class="frame" src="images/gate-frame.webp" alt="" width="780" height="1386">
+    <div class="doorway front"><img class="door l" src="images/gate-door-l.webp" alt=""><img class="door r" src="images/gate-door-r.webp" alt=""></div>
+  </div>
+</div>
+<div id="flash" aria-hidden="true"></div>
 <header><h1>궁금하궁</h1><a href="#login">로그인</a></header>
 <main>
   <section id="login" class="view" hidden aria-labelledby="login-h">
@@ -608,8 +637,19 @@
     const open = id === "route" && items.find((d) => d.open);
     if (open) scrollBelowMap(open, "instant");
   }
+  // 입궐: 대궐 문을 먼저 덮고 뒤에서 동선으로 바꾼 뒤 문을 연다. 움직임 줄이기 설정이면 건너뜀
+  const gate = document.getElementById("gate");
+  function openGate() {
+    if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    gate.classList.remove("open");
+    gate.hidden = false;
+    gate.getBoundingClientRect(); // 닫힌 문을 한 번 그린 뒤에 열어야 열리는 움직임이 보임
+    setTimeout(() => gate.classList.add("open"), 350);
+    setTimeout(() => { gate.hidden = true; gate.classList.remove("open"); }, 3600); // 흰 화면이 다 걷힌 뒤 치움
+  }
   document.getElementById("guest").addEventListener("click", () => {
     try { localStorage.setItem("gbg-entered", "1"); } catch {}
+    openGate();
     location.hash = "#route";
   });
   // shortcut: 실제 인증이 없어 안내만 띄움. 카카오·네이버·구글 앱 키와 서버 인증을 붙일 때 교체
@@ -619,7 +659,7 @@
   }));
   addEventListener("hashchange", showTab);
 
-  // 스플래시는 행렬이 다 지나간 뒤(4.3초) 또는 화면을 누르면 사라지고, 화면을 가리지 않도록 아예 제거
+  // 스플래시는 행렬이 다 지나간 뒤(5.2초) 또는 화면을 누르면 사라지고, 화면을 가리지 않도록 아예 제거
   const splash = document.getElementById("splash");
   let splashDone = false;
   function endSplash() {
@@ -633,7 +673,7 @@
   splash.addEventListener("click", endSplash);
   // 화면 캡처·점검용: 주소에 ?nosplash 가 있으면 스플래시 없이 바로 시작
   if (new URLSearchParams(location.search).has("nosplash")) setTimeout(endSplash);
-  setTimeout(endSplash, matchMedia("(prefers-reduced-motion: reduce)").matches ? 1200 : 4300);
+  setTimeout(endSplash, matchMedia("(prefers-reduced-motion: reduce)").matches ? 1200 : 5200);
   showTab();
   paint();
   items[state.open].open = true;
