@@ -90,7 +90,7 @@
                      background: #fff; color: var(--navy); font-weight: 800; font-size: .9rem; white-space: nowrap;
                      animation: sp-shake .12s ease-in-out infinite alternate; }
     #splash .shout.b { left: 120px; top: -46px; animation-delay: -.06s; }
-    #splash .hat { position: absolute; left: 158px; top: 12px; /* 세 번째 신하 머리 위 */ animation: sp-hat .8s 1.95s ease-out forwards; }
+    #splash .hat { position: absolute; left: 157px; top: 13px; /* 세 번째 신하 머리 위 */ animation: sp-hat .8s 1.95s ease-out forwards; }
     @keyframes sp-run { to { transform: translateX(100vw); } }
     @keyframes sp-bob { to { transform: translateY(-7px) rotate(5deg); } }
     @keyframes sp-leg { from { transform: rotate(-32deg); } to { transform: rotate(32deg); } }
@@ -250,45 +250,57 @@
   <!-- 왕이 신나게 뛰어 지나가고, 한 박자 뒤 신하들이 "전하~!" 하며 쫓아감 -->
   <div class="run king" aria-hidden="true">
     <span class="puff"></span><span class="puff"></span><span class="puff"></span>
-    <svg viewBox="0 0 64 80" width="84" height="105">
-      <g stroke="#1b2a6b" stroke-width="3" stroke-linecap="round" opacity=".3"><path d="M2 40h10M0 50h8M4 60h9"/></g>
+    <!-- 이등신 임금: 큰 머리, 웃는 눈, 볼터치, 통통한 곤룡포 -->
+    <svg viewBox="0 0 80 92" width="88" height="101">
+      <g stroke="#1b2a6b" stroke-width="3" stroke-linecap="round" opacity=".25"><path d="M2 52h10M0 62h8M4 72h9"/></g>
       <g class="bob">
-        <path class="leg" d="M30 60l-5 14" stroke="#2a2a2a" stroke-width="5" stroke-linecap="round"/>
-        <path class="leg b" d="M36 60l5 14" stroke="#2a2a2a" stroke-width="5" stroke-linecap="round"/>
-        <path class="arm" d="M27 38l-9 8" stroke="#a8262e" stroke-width="6" stroke-linecap="round"/>
-        <path d="M22 34h22l5 28H17z" fill="#c8323a"/>
-        <path d="M20 47h26" stroke="#e8b730" stroke-width="3"/>
-        <circle cx="34" cy="40" r="4" fill="#e8b730"/>
-        <path class="arm b" d="M40 38l10-4" stroke="#c8323a" stroke-width="6" stroke-linecap="round"/>
-        <circle cx="34" cy="22" r="11" fill="#f6d3b3"/>
-        <circle cx="39" cy="21" r="1.6" fill="#2a2a2a"/>
-        <path d="M36 27q3 3 6-1" stroke="#2a2a2a" stroke-width="1.6" fill="none" stroke-linecap="round"/>
-        <ellipse cx="22" cy="10" rx="4" ry="5" fill="#1b1b1b"/>
-        <ellipse cx="28" cy="8" rx="4" ry="5" fill="#1b1b1b"/>
-        <path d="M23 18a11 10 0 0 1 22 0z" fill="#1b1b1b"/>
+        <path class="leg" d="M33 76v10" stroke="#3a2a2a" stroke-width="7" stroke-linecap="round"/>
+        <path class="leg b" d="M47 76v10" stroke="#3a2a2a" stroke-width="7" stroke-linecap="round"/>
+        <path class="arm" d="M25 58l-8 6" stroke="#a8262e" stroke-width="8" stroke-linecap="round"/>
+        <rect x="22" y="46" width="36" height="33" rx="16" fill="#c8323a"/>
+        <rect x="22" y="63" width="36" height="5" fill="#e8b730"/>
+        <circle cx="40" cy="55" r="4.5" fill="#f3c74e"/>
+        <path class="arm b" d="M55 57l10-5" stroke="#c8323a" stroke-width="8" stroke-linecap="round"/>
+        <circle cx="40" cy="30" r="20" fill="#ffe2cc"/>
+        <ellipse cx="28" cy="37" rx="4.5" ry="2.8" fill="#ff9aa6" opacity=".75"/>
+        <ellipse cx="52" cy="37" rx="4.5" ry="2.8" fill="#ff9aa6" opacity=".75"/>
+        <path d="M30 31q3.5-4.5 7 0M43 31q3.5-4.5 7 0" stroke="#3a2a2a" stroke-width="2.6" fill="none" stroke-linecap="round"/>
+        <path d="M35 38q5 6 10 0z" fill="#3a2a2a"/>
+        <path d="M37.5 40.5q2.5 2 5 0" stroke="#ff7a86" stroke-width="2" fill="none" stroke-linecap="round"/>
+        <circle cx="31" cy="8" r="6.5" fill="#2a2a2a"/>
+        <circle cx="45" cy="7" r="6.5" fill="#2a2a2a"/>
+        <path d="M21 22a19 15 0 0 1 38 0z" fill="#2a2a2a"/>
+        <rect x="20" y="19" width="40" height="6" rx="3" fill="#2a2a2a"/>
+        <circle cx="40" cy="15" r="2.2" fill="#f3c74e"/>
       </g>
     </svg>
   </div>
   <div class="run crew" aria-hidden="true">
     <span class="shout">전하~!</span>
     <span class="shout b">거기 서시옵소서!</span>
-    <svg class="hat" viewBox="0 0 46 10" width="52" height="11"><path d="M13 9a10 9 0 0 1 20 0z" fill="#1b1b1b"/><ellipse cx="7" cy="6" rx="7" ry="2.4" fill="#1b1b1b"/><ellipse cx="39" cy="6" rx="7" ry="2.4" fill="#1b1b1b"/></svg>
+    <svg class="hat" viewBox="0 0 60 14" width="54" height="13"><path d="M16 13a14 11 0 0 1 28 0z" fill="#2a2a2a"/><rect x="0" y="7" width="17" height="5.5" rx="2.75" fill="#2a2a2a"/><rect x="43" y="7" width="17" height="5.5" rx="2.75" fill="#2a2a2a"/></svg>
     <!-- 신하 한 명. 나머지 둘은 스크립트가 관복 색만 바꿔 복제 -->
-    <svg viewBox="0 0 64 80" width="72" height="90" class="sinha" style="color: #2f7d6d">
+    <!-- 이등신 신하: 큰 눈, 당황한 눈썹, 동그란 입, 땀방울 -->
+    <svg viewBox="0 0 80 92" width="72" height="83" class="sinha" style="color: #2f7d6d">
       <g class="bob">
-        <path class="leg" d="M29 60l-5 14" stroke="#2a2a2a" stroke-width="5" stroke-linecap="round"/>
-        <path class="leg b" d="M35 60l5 14" stroke="#2a2a2a" stroke-width="5" stroke-linecap="round"/>
-        <path class="arm" d="M26 40l-7-10" stroke="currentColor" stroke-width="6" stroke-linecap="round"/>
-        <path d="M22 36h20l5 26H17z" fill="currentColor"/>
-        <rect x="27" y="42" width="10" height="9" rx="1" fill="#e8b730"/>
-        <path class="arm b" d="M38 40l9-11" stroke="currentColor" stroke-width="6" stroke-linecap="round"/>
-        <circle cx="32" cy="25" r="10" fill="#f6d3b3"/>
-        <circle cx="36" cy="23" r="1.5" fill="#2a2a2a"/>
-        <ellipse cx="37" cy="29" rx="2" ry="2.4" fill="#2a2a2a"/>
+        <path class="leg" d="M33 76v10" stroke="#3a2a2a" stroke-width="7" stroke-linecap="round"/>
+        <path class="leg b" d="M47 76v10" stroke="#3a2a2a" stroke-width="7" stroke-linecap="round"/>
+        <path class="arm" d="M25 56l-8-11" stroke="currentColor" stroke-width="8" stroke-linecap="round"/>
+        <rect x="22" y="48" width="36" height="31" rx="15" fill="currentColor"/>
+        <rect x="33" y="55" width="14" height="12" rx="3" fill="#f3c74e"/>
+        <path class="arm b" d="M55 56l9-11" stroke="currentColor" stroke-width="8" stroke-linecap="round"/>
+        <circle cx="40" cy="32" r="19" fill="#ffe2cc"/>
+        <ellipse cx="29" cy="39" rx="4" ry="2.5" fill="#ff9aa6" opacity=".7"/>
+        <ellipse cx="51" cy="39" rx="4" ry="2.5" fill="#ff9aa6" opacity=".7"/>
+        <path d="M29 25l6 2.5M51 25l-6 2.5" stroke="#3a2a2a" stroke-width="2.2" stroke-linecap="round"/>
+        <circle cx="34" cy="32" r="3.4" fill="#3a2a2a"/><circle cx="35.2" cy="30.8" r="1.2" fill="#fff"/>
+        <circle cx="46" cy="32" r="3.4" fill="#3a2a2a"/><circle cx="47.2" cy="30.8" r="1.2" fill="#fff"/>
+        <ellipse cx="40" cy="41" rx="3" ry="3.6" fill="#3a2a2a"/>
+        <path d="M61 28q3.5 5.5 0 8q-3.5-2.5 0-8z" fill="#8fd3ff"/>
         <g class="hatpart">
-          <path d="M22 20a10 9 0 0 1 20 0z" fill="#1b1b1b"/>
-          <ellipse cx="16" cy="17" rx="7" ry="2.4" fill="#1b1b1b"/>
-          <ellipse cx="48" cy="17" rx="7" ry="2.4" fill="#1b1b1b"/>
+          <path d="M26 25a14 11 0 0 1 28 0z" fill="#2a2a2a"/>
+          <rect x="10" y="19" width="17" height="5.5" rx="2.75" fill="#2a2a2a"/>
+          <rect x="53" y="19" width="17" height="5.5" rx="2.75" fill="#2a2a2a"/>
         </g>
       </g>
     </svg>
@@ -587,7 +599,7 @@
       const name = STOPS[i].name;
       document.getElementById("ctx-name").textContent = name;
       document.getElementById("ctx").hidden = false;
-      setChips([`${name}에 얽힌 이야기 해줘`, `${name}에서 꼭 볼 것은?`, `${name} 다음엔 어디로 가?`]);
+      setChips([`${name}에 얽힌 이야기 해줘`, `${name}에서 꼭 볼 것은?`, `${name}에 숨은 재미있는 사실은?`]);
       location.hash = "#chat";
     }
   });
