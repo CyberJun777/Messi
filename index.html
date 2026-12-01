@@ -79,13 +79,14 @@
     /* 진행 표시와 지도를 위에 붙여 두고, 카드가 그 아래로 넘어가게 함 */
     .stick { position: sticky; top: -12px; z-index: 5; margin: -12px -16px 12px; padding: 12px 16px 8px;
              background: #fff; border-bottom: 1px solid var(--line); }
-    .mapbox { position: relative; height: 35dvh; min-height: 220px; border: 1px solid var(--line); border-radius: 14px; overflow: hidden; }
+    /* 평소엔 띠처럼 낮게 두어 카드가 보이게 하고, '지도 크게'를 누를 때만 키움 */
+    .mapbox { position: relative; height: clamp(84px, 17dvh, 150px); border: 1px solid var(--line); border-radius: 14px; overflow: hidden; }
+    .mapbox.big { height: clamp(220px, 45dvh, 440px); }
     #map { height: 100%; }
-    #locate { position: absolute; z-index: 1000; right: 10px; bottom: 10px; padding: 8px 12px; font-size: .9rem;
-              box-shadow: 0 2px 8px rgba(27, 42, 107, .2); }
+    .mapctl { position: absolute; z-index: 1000; right: 10px; bottom: 10px; display: flex; gap: 6px; }
+    .mapctl button { min-height: 40px; padding: 8px 12px; font-size: .9rem; box-shadow: 0 2px 8px rgba(27, 42, 107, .2); }
     #locmsg { margin: 6px 0 0; font-size: .85rem; color: var(--muted); }
     #locmsg:empty { display: none; }
-    .progress .linkish { font-size: inherit; }
     .pin span { display: grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; background: #fff;
                 color: var(--blue); border: 2px solid var(--blue); font-weight: 700; font-size: 12px; box-shadow: 0 1px 4px rgba(0, 0, 0, .25); }
     .pin.seen span { border-color: var(--ok); color: var(--ok); }
@@ -222,12 +223,15 @@
     <div class="stick" id="stick">
       <div class="progress">
         <h2 id="route-h">추천 동선</h2>
-        <small><span id="count">0</span> / 10곳 · <button type="button" class="linkish" id="fold" aria-expanded="true" aria-controls="mapbox">지도 접기</button></small>
+        <small><span id="count">0</span> / 10곳</small>
       </div>
       <div class="bar" aria-hidden="true"><div id="bar"></div></div>
       <div class="mapbox" id="mapbox">
         <div id="map" role="application" aria-label="경복궁 지도. 번호를 누르면 해당 건물 설명이 펼쳐져요."></div>
-        <button class="primary" id="locate" type="button">내 위치 보기</button>
+        <div class="mapctl">
+          <button class="secondary" id="mapsize" type="button" aria-expanded="false" aria-controls="mapbox">지도 크게</button>
+          <button class="primary" id="locate" type="button">내 위치 보기</button>
+        </div>
       </div>
       <p id="locmsg" aria-live="polite"></p>
     </div>
@@ -367,16 +371,20 @@
     });
     pins = STOPS.map((s, i) => L.marker(s.pos, { title: s.name, icon: pinIcon(i), zIndexOffset: 500 }).addTo(map).on("click", () => openStop(i)));
   } else {
-    document.getElementById("mapbox").hidden = document.getElementById("fold").hidden = true;
+    document.getElementById("mapbox").hidden = true;
   }
 
-  document.getElementById("fold").addEventListener("click", (e) => {
-    const box = document.getElementById("mapbox");
-    box.hidden = !box.hidden;
-    e.target.textContent = box.hidden ? "지도 펼치기" : "지도 접기";
-    e.target.setAttribute("aria-expanded", !box.hidden);
-    if (!box.hidden) map.invalidateSize();
-  });
+  const mapbox = document.getElementById("mapbox"), sizeBtn = document.getElementById("mapsize");
+  function setBig(big) {
+    if (mapbox.classList.contains("big") === big) return;
+    mapbox.classList.toggle("big", big);
+    sizeBtn.textContent = big ? "지도 작게" : "지도 크게";
+    sizeBtn.setAttribute("aria-expanded", big);
+    map?.invalidateSize();
+    // 띠 높이에 맞춰 멀리 줌된 상태라, 키울 때 동선 전체가 크게 보이도록 다시 맞춤
+    if (big) map?.fitBounds(STOPS.map((s) => s.pos), { padding: [16, 16] });
+  }
+  sizeBtn.addEventListener("click", () => setBig(!mapbox.classList.contains("big")));
 
   // 현위치: 버튼을 눌렀을 때만 권한을 묻고, 위치는 이 브라우저 밖으로 보내지 않음
   const locmsg = document.getElementById("locmsg");
@@ -435,6 +443,7 @@
 
   function openStop(i) {
     items[i].open = true;
+    setBig(false); // 카드를 읽을 땐 지도를 줄여서 '다음' 버튼까지 보이게
     scrollBelowMap(items[i]);
   }
 
@@ -444,7 +453,9 @@
     items.forEach((o) => { if (o !== d) o.open = false; }); // 한 번에 하나만 펼침
     state.open = i;
     save();
-    // 핀이 이미 보이면 지도를 움직이지 않음(처음의 전체 동선 화면 유지)
+    // 지도를 키운 채 목록에서 카드를 열면, 지도를 줄이고 카드를 지도 바로 아래로
+    if (mapbox.classList.contains("big")) { setBig(false); scrollBelowMap(d); }
+    // 핀이 이미 보이면 지도를 움직이지 않음
     if (fitted && !map.getBounds().contains(STOPS[i].pos)) map.panTo(STOPS[i].pos);
   }));
 
@@ -454,9 +465,9 @@
     if (e.target.closest(".next")) {
       if (!state.seen.includes(i)) state.seen.push(i);
       d.open = false;
+      paint(); // 본 카드가 줄어든 뒤에 스크롤 위치를 재야 다음 카드가 지도에 가리지 않음
       if (i + 1 < STOPS.length) openStop(i + 1);
       else scrollBelowMap(document.getElementById("done"));
-      paint();
       save();
     } else if (e.target.closest(".ask")) {
       const name = STOPS[i].name;
@@ -488,7 +499,8 @@
     // 숨겨진 상태에선 지도 크기를 잴 수 없어서, 동선 탭이 보일 때 맞춤
     if (id === "route" && map) {
       map.invalidateSize();
-      if (!fitted) { map.fitBounds(STOPS.map((s) => s.pos), { padding: [16, 16] }); fitted = true; }
+      // 낮은 띠에 동선 전체를 넣으면 너무 멀어져서, 보던 곳 주변을 보여 줌(전체는 '지도 크게')
+      if (!fitted) { map.setView(STOPS[state.open].pos, 17); fitted = true; }
     }
     // 해설사·관람 정보에서 돌아오면 보던 카드로 바로 이동
     const open = id === "route" && items.find((d) => d.open);
