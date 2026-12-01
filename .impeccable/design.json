@@ -1,0 +1,153 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-01T00:00:00Z",
+  "title": "Design System: 궁금하궁",
+  "extensions": {
+    "colorMeta": {
+      "dan": { "role": "primary", "displayName": "Pillar Vermilion", "canonical": "#8e2a1f", "tonalRamp": ["#2e0d09", "#4f1610", "#6f1f16", "#8e2a1f", "#b2493c", "#d1786d", "#e8aba3", "#f6dcd8"] },
+      "dan-dark": { "role": "primary", "displayName": "Deep Vermilion", "canonical": "#6f1f16" },
+      "gold": { "role": "secondary", "displayName": "Gold Leaf", "canonical": "#c9a24b", "tonalRamp": ["#3a2d10", "#5e4a1b", "#8a6d2a", "#b08c3c", "#c9a24b", "#d9bb76", "#e8d4a6", "#f5ecd6"] },
+      "wall": { "role": "neutral", "displayName": "Courtyard Plaster", "canonical": "#e6e8e5", "tonalRamp": ["#232523", "#3d403d", "#5b5e5b", "#7c7f7c", "#a0a3a0", "#c4c7c4", "#e6e8e5", "#f6f7f6"] },
+      "pane": { "role": "neutral", "displayName": "Pale Plaster", "canonical": "#f3f4f2" },
+      "ink": { "role": "neutral", "displayName": "Ink", "canonical": "#1c1917", "tonalRamp": ["#1c1917", "#35302c", "#4f4842", "#6b635b", "#8a8178", "#aba299", "#cdc6be", "#ece8e3"] },
+      "muted": { "role": "neutral", "displayName": "Weathered Ink", "canonical": "#59524a" },
+      "line": { "role": "neutral", "displayName": "Ledger Line", "canonical": "#cfc9bd" },
+      "lacquer": { "role": "neutral", "displayName": "Lacquer", "canonical": "#15120f" },
+      "frame": { "role": "neutral", "displayName": "Wood Frame", "canonical": "#3a2e22" },
+      "band": { "role": "neutral", "displayName": "Smoke Band", "canonical": "#2a2420" },
+      "hanji": { "role": "neutral", "displayName": "Hanji", "canonical": "#f1ead7" },
+      "map-ground": { "role": "neutral", "displayName": "Map Ground", "canonical": "#dfddd6" },
+      "error-bg": { "role": "neutral", "displayName": "Error Wash", "canonical": "#f6e3df" },
+      "error-line": { "role": "neutral", "displayName": "Error Line", "canonical": "#d9a79d" }
+    },
+    "typographyMeta": {
+      "display": { "displayName": "Display", "purpose": "Service name on the splash (3rem) and login (2.75rem) plaques." },
+      "hanja": { "displayName": "Hanja", "purpose": "Hall name in hanja on the open plaque." },
+      "headline": { "displayName": "Headline", "purpose": "Header title, progress heading, screen titles." },
+      "title": { "displayName": "Title", "purpose": "Stop names in the ledger, info section heads." },
+      "subtitle": { "displayName": "Subtitle", "purpose": "The 찾아보시옵소서 subtitle band." },
+      "body": { "displayName": "Body", "purpose": "Running text; one step above default for thin brush strokes." },
+      "label": { "displayName": "Label", "purpose": "Tabs, chips, band text, progress counts." },
+      "caption": { "displayName": "Caption", "purpose": "Stop hints, map messages, tertiary links." },
+      "login-action": { "displayName": "Login Action", "purpose": "조선굴림체, login button group only." }
+    },
+    "shadows": [
+      { "name": "plaque-hang", "value": "inset 0 0 0 3px #15120f, inset 0 0 0 4px #c9a24b, 0 10px 18px -12px rgba(21, 18, 15, .6)", "purpose": "Gold hairline inside the wood frame plus a soft drop: the plaque hangs off the wall." },
+      { "name": "location-pin", "value": "0 2px 6px rgba(0, 0, 0, .35)", "purpose": "Lifts the my-location marker off map tiles." },
+      { "name": "tab-active-bar", "value": "inset 0 4px 0 #8e2a1f", "purpose": "Vermilion bar on the current tab." }
+    ],
+    "motion": [
+      { "name": "hang", "value": ".6s cubic-bezier(.2, 1.4, .4, 1)", "purpose": "Plaque swings down from its top edge when the stop changes (0.9s, cubic-bezier(.2, 1.5, .4, 1) on splash)." },
+      { "name": "progress", "value": "width .3s", "purpose": "Gold progress bar fill." },
+      { "name": "splash-out", "value": "opacity .4s ease-out", "purpose": "Splash fade." },
+      { "name": "reduced-motion", "value": "animation: none; transition: none", "purpose": "All motion off and the procession hidden under prefers-reduced-motion." }
+    ],
+    "breakpoints": [
+      { "name": "column", "value": "640px" }
+    ]
+  },
+  "components": [
+    {
+      "name": "Primary Button",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "Vermilion slab for the main action, such as 다음 행차.",
+      "html": "<button class=\"ds-btn-primary\">다음 행차</button>",
+      "css": ".ds-btn-primary { font-family: var(--sans); font-size: 1.0625rem; min-height: 44px; padding: 10px 16px; border: 0; border-radius: 2px; background: var(--dan); color: #fff; cursor: pointer; } .ds-btn-primary:active { background: var(--dan-dark); } .ds-btn-primary:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }"
+    },
+    {
+      "name": "Secondary Button",
+      "kind": "button",
+      "refersTo": "button-secondary",
+      "description": "Ink-outlined pale plaster button for secondary actions; fills with ink when pressed as a toggle.",
+      "html": "<button class=\"ds-btn-secondary\" aria-pressed=\"false\">다 보았사옵니다</button>",
+      "css": ".ds-btn-secondary { font-family: var(--sans); font-size: 1.0625rem; min-height: 44px; padding: 10px 16px; border: 1px solid var(--ink); border-radius: 2px; background: var(--pane); color: var(--ink); cursor: pointer; } .ds-btn-secondary[aria-pressed=\"true\"] { background: var(--ink); color: var(--pane); } .ds-btn-secondary:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }"
+    },
+    {
+      "name": "Question Chip",
+      "kind": "chip",
+      "refersTo": "chip",
+      "description": "Suggested question above the chat field.",
+      "html": "<button class=\"ds-chip\">이 전각은 왜 지었사옵니까?</button>",
+      "css": ".ds-chip { font-family: var(--sans); font-size: .9375rem; min-height: 40px; padding: 6px 12px; border: 1px solid var(--line); border-radius: 2px; background: var(--pane); color: var(--ink); cursor: pointer; } .ds-chip:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }"
+    },
+    {
+      "name": "Chat Field",
+      "kind": "input",
+      "refersTo": "input",
+      "description": "White field with a 1px ink border.",
+      "html": "<input class=\"ds-input\" placeholder=\"해설사에게 하문하소서\">",
+      "css": ".ds-input { font-family: var(--sans); font-size: 1rem; min-height: 48px; padding: 10px 12px; background: #fff; color: var(--ink); border: 1px solid var(--ink); border-radius: 2px; caret-color: var(--dan); } .ds-input::placeholder { color: var(--muted); } .ds-input:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }"
+    },
+    {
+      "name": "Tab Bar",
+      "kind": "nav",
+      "refersTo": "tab-bar",
+      "description": "Three equal tabs; the current one carries a vermilion top bar.",
+      "html": "<nav class=\"ds-tabs\"><a href=\"#\" aria-current=\"page\">동선</a><a href=\"#\">해설사</a><a href=\"#\">관람 정보</a></nav>",
+      "css": ".ds-tabs { display: grid; grid-template-columns: repeat(3, 1fr); border-top: 2px solid var(--ink); background: var(--pane); font-family: var(--sans); } .ds-tabs a { min-height: 56px; display: grid; place-items: center; color: var(--muted); text-decoration: none; font-size: .9375rem; } .ds-tabs a[aria-current=\"page\"] { color: var(--ink); box-shadow: inset 0 4px 0 var(--dan); } .ds-tabs a:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }"
+    },
+    {
+      "name": "Plaque",
+      "kind": "custom",
+      "refersTo": "plaque",
+      "description": "Lacquer board naming the current hall, with the vermilion pillar pair beneath.",
+      "html": "<div class=\"ds-plaque\"><span class=\"hj\">勤政殿</span><span class=\"ko\"><em>3</em>근정전</span></div><div class=\"ds-pillars\"><i></i><i></i></div>",
+      "css": ".ds-plaque { background: var(--lacquer); color: var(--gold); text-align: center; padding: 18px 12px 14px; border: 6px solid var(--frame); box-shadow: inset 0 0 0 3px var(--lacquer), inset 0 0 0 4px var(--gold), 0 10px 18px -12px rgba(21, 18, 15, .6); font-family: var(--brush); } .ds-plaque .hj { display: block; font: 900 clamp(3.5rem, 16vw, 5rem)/1.1 var(--hanja); letter-spacing: .08em; } .ds-plaque .ko { display: block; margin-top: 6px; font-size: 1.125rem; line-height: 1.2; color: var(--hanji); } .ds-plaque .ko em { font-style: normal; color: var(--gold); margin-right: 8px; font-size: .9375rem; } .ds-pillars { display: flex; justify-content: space-between; padding: 0 12%; height: 18px; } .ds-pillars i { width: 12px; background: var(--dan); }"
+    },
+    {
+      "name": "Subtitle Band",
+      "kind": "custom",
+      "refersTo": "subtitle-band",
+      "description": "Smoke band with hanji text; the thing to find is gold.",
+      "html": "<p class=\"ds-band\">찾아보시옵소서: <b>품계석</b></p>",
+      "css": ".ds-band { margin: 0; padding: 14px 16px; background: var(--band); color: var(--hanji); text-align: center; font-family: var(--sans); font-size: 1.1875rem; line-height: 1.5; text-wrap: balance; } .ds-band b { font-weight: 400; color: var(--gold); }"
+    },
+    {
+      "name": "Ledger Row",
+      "kind": "custom",
+      "refersTo": "ledger-row",
+      "description": "Ruled stop row; number state by shape (bare numeral ahead, filled ink square seen).",
+      "html": "<ol class=\"ds-ledger\"><li class=\"seen\"><span class=\"num\">1</span><span><b>광화문</b></span></li><li><span class=\"num\">4</span><span><b>사정전</b><small>임금이 일하던 편전</small></span></li></ol>",
+      "css": ".ds-ledger { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--line); font-family: var(--sans); } .ds-ledger li { display: flex; gap: 14px; align-items: center; min-height: 56px; padding: 8px 2px; border-bottom: 1px solid var(--line); } .ds-ledger .num { flex: none; width: 32px; height: 32px; display: grid; place-items: center; font-size: 1.125rem; color: var(--ink); } .ds-ledger .seen .num { background: var(--ink); color: var(--pane); font-size: .9375rem; } .ds-ledger b { display: block; font-weight: 400; font-size: 1.25rem; line-height: 1.3; } .ds-ledger .seen b { color: var(--muted); } .ds-ledger small { display: block; color: var(--muted); font-size: .875rem; }"
+    }
+  ],
+  "narrative": {
+    "northStar": "The Hanging Plaque",
+    "overview": "The app is a palace courtyard at midday. A cool plaster wall is the ground; on it hangs one black-lacquer plaque, framed in dark wood with a hairline of gold, naming the hall you stand in. Everything else is either a ledger line on the wall or a dark subtitle band, the way a historical drama captions its scenes. There is one framed object per screen, and it is always the plaque.\n\nDensity is low and the layout is a single 640px column built for one thumb, outdoors. Lists are ruled ledgers, not card stacks. Status reads by shape (bare numeral, filled ink square, numeral inside the plaque), never by color alone. The whole app speaks in one brush calligraphy face, 조선궁서체, at a single normal weight, by explicit user request.\n\nFour 3D clay-style characters (왕, 궁녀, 신하, 강아지; `images/*.webp`) are brand assets, not decoration: they run as a procession across the splash, the king stands on the login screen, and the 신하 heads the 해설사 chat as the guide. Rejected by the user: decorative pattern backgrounds, blob or arch logos, the cream-plus-red palette, rounded thick cards and buttons.",
+    "keyCharacteristics": [
+      "One lacquer plaque per screen, hung with a swing-down motion; nothing else gets a frame.",
+      "Subtitle bands (먹색 on 한지빛) carry instructions, confirmations, toasts, and key notices.",
+      "Ruled ledgers (1px lines) instead of cards.",
+      "Square geometry; buttons and inputs soften only to 2px.",
+      "One brush face for everything; hierarchy comes from size, not weight.",
+      "Vermilion means \"press this\" or \"go here\"."
+    ],
+    "rules": [
+      { "name": "The Pillar-Red Rule", "body": "Vermilion marks what you press or where you go next. Its only non-interactive use is the pillar pair under the plaque. Progress is gold, never vermilion.", "section": "colors" },
+      { "name": "The Gold-Is-Lettering Rule", "body": "Gold appears as letters, hairlines, and thin fills on dark grounds (plaque, band) or as the progress line. It is never a surface.", "section": "colors" },
+      { "name": "The One Brush Rule", "body": "Every line uses 조선궁서체 at its single normal weight with `font-synthesis: none`; hierarchy is size and color only. The gulim face is confined to the login action group.", "section": "typography" },
+      { "name": "The Keep-All Rule", "body": "Korean text uses `word-break: keep-all` with `overflow-wrap: anywhere`, and headings and bands use `text-wrap: balance`, so words never split mid-syllable-group.", "section": "typography" },
+      { "name": "The One Hung Object Rule", "body": "Only the plaque casts a shadow on the wall. Lists, bands, and messages sit flat.", "section": "elevation" }
+    ],
+    "dos": [
+      "**Do** hang exactly one plaque per screen for the place or name that matters, and let it swing down when it changes.",
+      "**Do** put instructions and confirmations in a smoke subtitle band with hanji text and the key word in gold.",
+      "**Do** divide lists with 1px ledger lines and show state by shape (bare numeral, filled ink square, plaque).",
+      "**Do** keep vermilion for buttons, links, the active tab, route arrows, and the location pin; use gold for progress.",
+      "**Do** set every string in 조선궁서체 at weight 400 and build hierarchy with size; keep 조선굴림체 to the login actions.",
+      "**Do** use the four characters as the cast: procession on the splash, king on login, 신하 as the chat guide.",
+      "**Do** keep tap targets at 44px or more (40px for compact map and chip controls) and the main action near the bottom.",
+      "**Do** honor reduced motion by stopping all animation and hiding the procession."
+    ],
+    "donts": [
+      "**Don't** use rounded cards, pills, or thick rounded buttons; corners are square, at most 2px.",
+      "**Don't** return to a cream ground with red; the ground is cool plaster.",
+      "**Don't** add decorative pattern backgrounds, blob shapes, or arch logos.",
+      "**Don't** stack the map and a card list at equal weight; the plaque leads and the map folds beneath it.",
+      "**Don't** give any surface but the plaque a wood frame or drop shadow (the map's location pin is the one exception).",
+      "**Don't** use vermilion for progress, status, or decoration beyond the plaque's pillars.",
+      "**Don't** rely on bold for emphasis; the brush face has one weight and synthesis is off."
+    ]
+  }
+}

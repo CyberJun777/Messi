@@ -6,318 +6,267 @@
   <title>궁금하궁 · 경복궁 안내</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gowun+Batang:wght@700&family=Noto+Sans+KR:wght@400;600;700&display=swap">
+  <!-- 한자가 조선궁서체에 없을 때만 쓰는 대체 글꼴 -->
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@900&display=swap">
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
   <style>
+    /* 현판과 사극 자막: 한낮 궁궐 마당의 회벽 위에 옻칠 현판을 건다.
+       주칠(--dan)은 누를 수 있는 것에만 쓴다. 모서리는 직각. */
+    /* 앱 전체 글꼴: 조선궁서체(조선일보 전용서체, 무료 배포본을 그대로 씀). 굵기는 보통 하나뿐 */
+    @font-face { font-family: "JoseonPalace"; src: url("https://cdn.jsdelivr.net/gh/projectnoonnu/noonfonts_20-04@1.0/ChosunGs.woff") format("woff"); font-weight: normal; font-display: swap; }
+    /* 로그인 버튼 영역만: 조선굴림체(같은 조선일보 무료 서체) */
+    @font-face { font-family: "JoseonGulim"; src: url("https://cdn.jsdelivr.net/gh/projectnoonnu/noonfonts_20-04@1.0/ChosunGu.woff") format("woff"); font-weight: normal; font-display: swap; }
     :root {
       color-scheme: light;
-      /* 단청과 한지에서 가져온 색. 이름은 예전 그대로 두고 값만 바꿈(다른 규칙이 같은 이름을 씀)
-         --blue: 녹청(버튼·선택), --navy: 먹(제목), --dan: 석간주(기둥 붉은색), --gold: 황(단청 테두리) */
-      --navy: #2a2420; --blue: #1d5e57; --sky: #e6eee8; --line: #e2d7c3;
-      --text: #2a2420; --muted: #6a5f54; --ok: #7a5a14; --ok-bg: #f4ead0;
-      --dan: #8f3121; --gold: #e2b858; --paper: #f6f0e4; --surface: #fffcf6;
-      --serif: "Gowun Batang", "Nanum Myeongjo", serif;
+      --wall: #e6e8e5; --pane: #f3f4f2; --ink: #1c1917; --muted: #59524a; --line: #cfc9bd;
+      --lacquer: #15120f; --frame: #3a2e22; --gold: #c9a24b; --hanji: #f1ead7;
+      --dan: #8e2a1f; --dan-dark: #6f1f16; --band: #2a2420;
+      --brush: "JoseonPalace", "Noto Serif KR", serif;
+      --hanja: "JoseonPalace", "Noto Serif KR", serif;
+      --sans: "JoseonPalace", "Noto Serif KR", serif;
     }
+    /* 굵은 글씨를 브라우저가 억지로 만들지 않게(조선궁서체는 굵기가 하나) */
+    html { font-synthesis: none; }
+    .leaflet-container { font-family: var(--sans); }
     * { box-sizing: border-box; }
-    ::selection { background: var(--gold); color: var(--text); }
+    ::selection { background: var(--gold); color: var(--lacquer); }
+    [hidden] { display: none !important; }
     body {
       margin: 0; height: 100dvh; display: flex; flex-direction: column;
-      font-family: "Noto Sans KR", "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
-      color: var(--text); line-height: 1.65; accent-color: var(--blue); caret-color: var(--dan);
-      /* 한지 결: 아주 옅은 잡음 무늬 */
-      background: var(--paper) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='f'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .45 0 0 0 0 .38 0 0 0 0 .28 0 0 0 .07 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23f)'/%3E%3C/svg%3E");
+      font: 400 1.0625rem/1.65 var(--sans); color: var(--ink); background: var(--wall); /* 궁서체 획이 가늘어 한 단계 키움 */
+      word-break: keep-all; overflow-wrap: anywhere; /* 한국어 낱말 중간에서 줄이 끊기지 않게 */
+      accent-color: var(--dan); caret-color: var(--dan);
     }
     header, main, nav { width: 100%; max-width: 640px; margin: 0 auto; }
-    header { padding: 16px 16px 4px; display: flex; justify-content: space-between; align-items: center; }
-    header a { font-size: .9rem; text-decoration: none; padding: 8px 4px; }
+    .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+    :focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
+    a { color: var(--dan); text-underline-offset: 3px; }
+    h1, h2, h3 { font-family: var(--brush); font-weight: 400; margin: 0; text-wrap: balance; }
+
+    /* 버튼: 주칠 판(주된 행동), 먹 테두리(보조), 둥근 알약 없음 */
+    button { font: inherit; cursor: pointer; min-height: 44px; padding: 10px 16px; border-radius: 2px; }
+    button.primary { background: var(--dan); color: #fff; border: 0; font-weight: 700; }
+    button.primary:active { background: var(--dan-dark); }
+    button.secondary { background: var(--pane); color: var(--ink); border: 1px solid var(--ink); }
+    button:disabled { opacity: .5; cursor: default; }
+
+    header { height: 44px; padding: 0 16px; display: flex; justify-content: space-between; align-items: center; border-bottom: 2px solid var(--ink); }
+    header h1 { font-size: 1.5rem; line-height: 1; letter-spacing: .04em; }
+    header a { font-size: .875rem; color: var(--ink); padding: 12px 4px; }
     body.on-login header, body.on-login nav { display: none; }
+    main { flex: 1; overflow-y: auto; padding: 12px 16px 24px; }
 
-    /* 로그인 (화면과 흐름만, 실제 인증은 아직 없음) */
-    body.on-login main { padding: 0; }
-    #login:not([hidden]) { position: relative; min-height: 100%; display: flex; flex-direction: column; gap: 28px; padding: 24px 20px 16px; }
-    #login > :not(.motif) { position: relative; }
-    #login .intro { flex: 1; display: grid; place-items: center; align-content: center; gap: 20px; text-align: center; }
-    #login .blob { width: 236px; height: 210px; }
-    #login h2 { margin-top: 10px; font-size: 1.625rem; color: #fff; }
-    #login .lede { margin: 0; max-width: 18rem; color: var(--navy); font-size: 1.0625rem; text-wrap: balance; }
-    .login-actions { display: flex; flex-direction: column; gap: 10px; }
-    .sns { display: flex; align-items: center; justify-content: center; gap: 10px; width: 100%; padding: 14px; font-weight: 600; border: 1px solid #dadce0; background: #fff; color: #1f1f1f; }
-    .sns.kakao { background: #fee500; border-color: #fee500; color: rgba(0, 0, 0, .85); }
-    #guest { width: 100%; padding: 14px; }
-    #login-msg { margin: 0; font-size: .9rem; color: var(--navy); background: var(--sky); border-radius: 10px; padding: 10px 12px; }
-    #login-msg:empty { display: none; }
+    /* 현판: 옻칠 판, 두 겹 금선, 아래 주칠 기둥 한 쌍 */
+    .plaque { position: relative; background: var(--lacquer); color: var(--gold); text-align: center;
+              border: 6px solid var(--frame); box-shadow: inset 0 0 0 3px var(--lacquer), inset 0 0 0 4px var(--gold), 0 10px 18px -12px rgba(21, 18, 15, .6); }
+    .pillars { display: flex; justify-content: space-between; padding: 0 12%; height: 18px; }
+    .pillars i { width: 12px; background: var(--dan); }
 
-    /* 스플래시: 열 때 잠깐 보이고 사라짐 */
+    /* 스플래시 */
     #splash { position: fixed; inset: 0; z-index: 3000; display: grid; place-items: center; text-align: center;
-              background: inherit; overflow: hidden; transition: opacity .4s ease-out; }
+              background: var(--wall); overflow: hidden; transition: opacity .4s ease-out; }
     #splash.out { opacity: 0; pointer-events: none; }
-    .motif { position: absolute; inset: 0; width: 100%; height: 100%; color: var(--navy); pointer-events: none; }
-    #splash .motif { animation: sp-fade .9s .15s both; }
-    /* 광화문 홍예(아치문) 모양의 석간주 판, 안쪽에 황색 단청 테두리. 스플래시에선 아래에서 솟아오름 */
-    .blob { position: relative; width: 236px; height: 236px; display: grid; place-items: center; padding-top: 24px; background: var(--dan); color: #fff;
-            border-radius: 118px 118px 6px 6px; box-shadow: inset 0 0 0 9px var(--dan), inset 0 0 0 11px var(--gold), 0 12px 28px -12px rgba(90, 30, 18, .45); }
-    #splash .blob { animation: sp-grow .8s cubic-bezier(.16, 1, .3, 1) both, sp-jiggle .45s 1.4s ease-in-out; transform-origin: 50% 100%; }
-    #splash .logo svg { animation: sp-rise .5s .35s cubic-bezier(.16, 1, .3, 1) both; }
-    #splash .s { animation: sp-rise .5s .95s cubic-bezier(.16, 1, .3, 1) both; }
-    #splash .t { margin: 8px 0 4px; font-family: var(--serif); font-size: 2.1rem; font-weight: 700; letter-spacing: -.02em; }
-    /* 글자가 하나씩 튀어 오르고, 왕이 지나갈 때 차례로 들썩임 */
-    #splash .t span { display: inline-block; animation: sp-pop .45s cubic-bezier(.34, 1.56, .64, 1) both, sp-jolt .5s ease-in-out;
-                      animation-delay: .45s, 1.3s; }
+    #splash .sign { width: min(300px, 80vw); transform-origin: 50% 0; animation: hang .9s cubic-bezier(.2, 1.5, .4, 1) both; }
+    #splash .plaque { padding: 26px 12px 22px; }
+    #splash .t { margin: 0; font: 400 3rem/1 var(--brush); letter-spacing: .06em; }
+    #splash .t span { display: inline-block; animation: sp-pop .45s cubic-bezier(.34, 1.56, .64, 1) both, sp-jolt .5s ease-in-out; animation-delay: .45s, 1.3s; }
     #splash .t span:nth-child(2) { animation-delay: .55s, 1.4s; }
     #splash .t span:nth-child(3) { animation-delay: .65s, 1.5s; }
     #splash .t span:nth-child(4) { animation-delay: .75s, 1.6s; }
-
-    /* 왕(먼저)과 신하 셋(뒤따라)이 왼쪽에서 오른쪽으로 우당탕 지나감 */
+    #splash .s { margin: 14px 0 0; font-size: .9375rem; color: var(--muted); animation: sp-rise .5s .95s cubic-bezier(.16, 1, .3, 1) both; }
+    /* 왕이 먼저, 궁녀·신하·강아지가 뒤따라 왼→오로 달려 나갔다가, 좌우를 뒤집어 로고 위로 왼쪽 위까지 되돌아감 */
     #splash .run { position: absolute; left: 0; top: calc(50% + 175px); display: flex; align-items: flex-end; gap: 2px;
-                   transform: translateX(calc(-100% - 170px)); } /* 말풍선까지 화면 밖에서 출발 */
-    #splash .king { animation: sp-run 1.2s 1s linear forwards; }
-    #splash .crew { animation: sp-run 1.7s 1.35s linear forwards; }
-    #splash .bob, #splash .leg, #splash .arm { transform-box: fill-box; }
+                   transform: translateX(calc(-100% - 170px)); }
+    #splash .king { animation: sp-loop 2.3s 1s linear forwards; }
+    #splash .crew { animation: sp-loop 2.9s 1.35s linear forwards; }
+    #splash .flip { display: block; position: relative; animation: sp-face 2.3s 1s linear forwards; }
+    #splash .crew .flip { animation-duration: 2.9s; animation-delay: 1.35s; }
+    #splash .run img { display: block; height: auto; }
     #splash .bob { transform-origin: 50% 100%; animation: sp-bob .2s ease-in-out infinite alternate; }
-    #splash .leg { transform-origin: 50% 0; animation: sp-leg .2s ease-in-out infinite alternate; }
-    #splash .arm { transform-origin: 50% 50%; animation: sp-arm .2s ease-in-out infinite alternate; }
-    #splash .leg.b, #splash .arm.b { animation-direction: alternate-reverse; }
-    /* crew 안 svg 순서: 날아가는 모자, 신하1, 신하2, 신하3 */
-    #splash .crew svg:nth-of-type(3) .bob { animation-duration: .17s; }
-    #splash .crew svg:nth-of-type(4) .bob { animation-duration: .23s; animation-delay: -.1s; }
-    #splash .crew svg:nth-of-type(4) .hatpart { display: none; }
-    #splash .puff { position: absolute; left: -4px; bottom: 2px; width: 14px; height: 14px; border-radius: 50%; background: #c9cfdd;
-                    animation: sp-puff .4s ease-out infinite; }
+    /* crew 자식 순서: 말풍선 2개, 궁녀, 신하, 강아지 */
+    #splash .crew .flip:nth-child(4) img { animation-duration: .17s; animation-delay: -.08s; }
+    #splash .crew .flip:nth-child(5) img { animation-duration: .14s; margin-left: 4px; }
+    #splash .puff { position: absolute; left: -4px; bottom: 2px; width: 14px; height: 14px; border-radius: 50%; background: #c8c2b6; animation: sp-puff .4s ease-out infinite; }
     #splash .puff:nth-child(2) { bottom: 14px; animation-delay: .13s; }
     #splash .puff:nth-child(3) { bottom: 6px; animation-delay: .26s; }
-    #splash .shout { position: absolute; top: -34px; left: 0; padding: 2px 10px; border: 2px solid var(--navy); border-radius: 12px;
-                     background: #fff; color: var(--navy); font-weight: 800; font-size: .9rem; white-space: nowrap;
-                     animation: sp-shake .12s ease-in-out infinite alternate; }
-    #splash .shout.b { left: 120px; top: -46px; animation-delay: -.06s; }
-    #splash .hat { position: absolute; left: 157px; top: 13px; /* 세 번째 신하 머리 위 */ animation: sp-hat .8s 1.95s ease-out forwards; }
-    @keyframes sp-run { to { transform: translateX(100vw); } }
-    @keyframes sp-bob { to { transform: translateY(-7px) rotate(5deg); } }
-    @keyframes sp-leg { from { transform: rotate(-32deg); } to { transform: rotate(32deg); } }
-    @keyframes sp-arm { from { transform: rotate(-25deg); } to { transform: rotate(25deg); } }
+    #splash .shout { position: absolute; top: -36px; left: 0; padding: 3px 10px; background: var(--band); color: var(--hanji);
+                     font: 700 .875rem var(--sans); white-space: nowrap; animation: sp-shake .12s ease-in-out infinite alternate; }
+    #splash .shout.b { left: 110px; top: -50px; animation-delay: -.06s; }
+    @keyframes hang { 0% { transform: translateY(-120%) rotate(-8deg); } 60% { transform: translateY(0) rotate(3deg); } 100% { transform: none; } }
+    @keyframes sp-loop { 0% { transform: translateX(calc(-100% - 170px)); } 48% { transform: translateX(100vw); }
+                         52% { transform: translate(100vw, -470px); } 100% { transform: translate(calc(-100% - 170px), -560px); } }
+    @keyframes sp-face { 0%, 50% { transform: none; } 50.1%, 100% { transform: scaleX(-1); } }
+    @keyframes sp-bob { from { transform: rotate(-3deg); } to { transform: translateY(-9px) rotate(5deg); } }
     @keyframes sp-puff { from { transform: scale(.4); opacity: .9; } to { transform: translateX(-26px) scale(1.4); opacity: 0; } }
-    @keyframes sp-shake { to { transform: translate(2px, -2px) rotate(3deg); } }
-    @keyframes sp-hat { to { transform: translate(-50px, -130px) rotate(-560deg); opacity: 0; } }
+    @keyframes sp-shake { to { transform: translate(2px, -2px) rotate(2deg); } }
     @keyframes sp-pop { from { transform: scale(0) translateY(16px); opacity: 0; } }
-    @keyframes sp-jolt { 25% { transform: translateY(-12px) rotate(-14deg); } 55% { transform: translateY(3px) rotate(9deg); } 80% { transform: rotate(-4deg); } }
-    @keyframes sp-jiggle { 30% { transform: rotate(-4deg) scale(1.04); } 65% { transform: rotate(3deg) scale(.98); } }
-    #splash .s { margin: 0; font-size: .875rem; color: #f6dccb; }
-    @keyframes sp-grow { from { transform: scaleY(.15); opacity: 0; } to { transform: none; } }
+    @keyframes sp-jolt { 25% { transform: translateY(-10px) rotate(-12deg); } 55% { transform: translateY(3px) rotate(8deg); } 80% { transform: rotate(-3deg); } }
     @keyframes sp-rise { from { opacity: 0; transform: translateY(10px); } }
-    @keyframes sp-fade { from { opacity: 0; } }
-    @media (prefers-reduced-motion: reduce) {
-      #splash, #splash *, .blob { animation: none !important; transition: none; }
-      #splash .run { display: none; }
-    }
-    /* 글자 단계: 본문 1rem(Noto Sans KR) · 보조 .875rem · 장소 이름 1.125rem · 화면 제목 1.5rem · 앱 이름 1.25rem(제목은 고운바탕) */
-    h1, h2, h3, summary b { font-family: var(--serif); font-weight: 700; text-wrap: balance; }
-    h1 { margin: 0; font-size: 1.25rem; color: var(--dan); letter-spacing: .02em; }
-    h2 { margin: 0; font-size: 1.5rem; line-height: 1.3; color: var(--navy); }
-    main { flex: 1; overflow-y: auto; padding: 12px 16px 16px; }
-    [hidden] { display: none !important; }
-    .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-    button { font: inherit; cursor: pointer; border-radius: 10px; padding: 10px 14px; }
-    button.primary { background: var(--blue); color: #fff; border: 0; }
-    button.secondary { background: var(--surface); color: var(--blue); border: 1px solid var(--line); }
-    :focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
-    a { color: var(--blue); }
 
-    /* 동선 */
-    .progress { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; margin-bottom: 6px; }
-    .progress small { color: var(--muted); }
-    .bar { height: 6px; background: var(--sky); border-radius: 3px; margin-bottom: 14px; }
-    .bar div { height: 100%; width: 0; background: var(--dan); border-radius: 3px; transition: width .3s; }
-    .linkish { background: none; border: 0; padding: 0; color: var(--blue); text-decoration: underline; font-size: .9rem; }
-    /* 진행 표시와 지도를 위에 붙여 두고, 카드가 그 아래로 넘어가게 함 */
-    .stick { position: sticky; top: -12px; z-index: 5; margin: -12px -16px 12px; padding: 12px 16px 8px;
-             background: var(--paper); border-bottom: 1px solid var(--line); }
-    /* 평소엔 띠처럼 낮게 두어 카드가 보이게 하고, '지도 크게'를 누를 때만 키움 */
-    .mapbox { position: relative; height: clamp(84px, 17dvh, 150px); border: 1px solid var(--line); border-radius: 14px; overflow: hidden; }
-    .mapbox.big { height: clamp(220px, 45dvh, 440px); }
-    #map { height: 100%; }
-    .mapctl { position: absolute; z-index: 1000; right: 10px; bottom: 10px; display: flex; gap: 6px; }
-    .mapctl button { min-height: 40px; padding: 8px 12px; font-size: .9rem; box-shadow: 0 2px 8px rgba(42, 36, 32, .25); }
-    #locmsg { margin: 6px 0 0; font-size: .85rem; color: var(--muted); }
-    #locmsg:empty { display: none; }
-    .pin span { display: grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; background: var(--surface);
-                color: var(--dan); border: 2px solid var(--dan); font-weight: 700; font-size: 12px; box-shadow: 0 1px 4px rgba(0, 0, 0, .25); }
-    .pin.seen span { border-color: var(--ok); color: var(--ok); }
-    .pin.on span { background: var(--dan); color: #fff; }
-    .arrow i { display: block; width: 0; height: 0; margin: 0 auto; border-top: 6px solid transparent;
-               border-bottom: 6px solid transparent; border-left: 11px solid var(--dan); }
-    /* 내 위치: 아래 끝이 실제 위치를 가리키는 물방울 핀 */
-    .me span { display: grid; place-items: center; width: 30px; height: 30px; border-radius: 50% 50% 50% 0;
-               transform: rotate(-45deg); background: #ff5a36; border: 2px solid #fff; box-shadow: 0 2px 6px rgba(0, 0, 0, .35); }
-    .me b { transform: rotate(45deg); color: #fff; font-size: 12px; }
-    ol { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
-    details { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; scroll-margin-top: 8px; }
-    details[open] { border-color: var(--dan); box-shadow: 0 4px 16px rgba(90, 30, 18, .12); }
-    summary { list-style: none; display: flex; gap: 12px; align-items: center; padding: 12px 14px; cursor: pointer; }
+    /* 로그인 (화면과 흐름만, 실제 인증은 아직 없음) */
+    body.on-login main { padding: 0; }
+    #login:not([hidden]) { min-height: 100%; display: flex; flex-direction: column; gap: 28px; padding: 32px 20px 20px; }
+    #login .intro { flex: 1; display: grid; align-content: center; gap: 20px; }
+    #login .sign { width: min(300px, 82%); margin: 0 auto; }
+    #login .plaque { padding: 24px 12px 20px; }
+    #login h2 { font-size: 2.75rem; line-height: 1; letter-spacing: .06em; color: var(--gold); }
+    #login .lede { margin: 0 auto; max-width: 19rem; text-align: center; font-size: 1.0625rem; text-wrap: balance; }
+    .login-actions { display: flex; flex-direction: column; gap: 10px; font-family: "JoseonGulim", var(--sans); }
+    .login-actions button { font-family: inherit; }
+    .sns { display: flex; align-items: center; justify-content: center; gap: 10px; width: 100%; font-weight: 700; border: 1px solid #c4c0b8; background: #fff; color: #1f1f1f; }
+    .sns.kakao { background: #fee500; border-color: #fee500; color: rgba(0, 0, 0, .85); }
+    #guest { width: 100%; }
+    #login-msg { margin: 0; padding: 10px 14px; background: var(--band); color: var(--hanji); font-size: .9375rem; }
+    #login-msg:empty { display: none; }
+
+    /* 동선: 위에 행차 진행 띠, 펼친 전각은 현판으로 걸리고, 나머지는 번호표 목록 */
+    .stick { position: sticky; top: -12px; z-index: 5; margin: -12px -16px 14px; padding: 12px 16px 10px; background: var(--wall); border-bottom: 1px solid var(--line); }
+    .progress { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+    .progress h2 { font-size: 1.5rem; }
+    .progress small { font-size: .9375rem; color: var(--muted); }
+    .progress b { color: var(--ink); font-size: 1.125rem; }
+    .bar { height: 4px; margin-top: 6px; background: var(--line); }
+    .bar div { height: 100%; width: 0; background: var(--gold); transition: width .3s; }
+    /* 남은 전각: 상자 없이 괘선으로 나눈 장부. 틀을 두른 것은 현판 하나뿐 */
+    ol { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; border-top: 1px solid var(--line); }
+    details { scroll-margin-top: 8px; }
+    li:has(details:not([open])) { border-bottom: 1px solid var(--line); }
+    summary { list-style: none; display: flex; gap: 14px; align-items: center; min-height: 56px; padding: 8px 2px; cursor: pointer; }
     summary::-webkit-details-marker { display: none; }
-    .num { flex: none; width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center;
-           background: #f5e4dc; color: var(--dan); font-weight: 700; font-size: .875rem; }
-    details[open] .num { background: var(--dan); color: #fff; }
-    .seen .num { background: var(--ok-bg); color: var(--ok); }
+    summary b { display: block; font: 400 1.25rem/1.3 var(--brush); }
+    summary small { display: block; color: var(--muted); font-size: .875rem; }
+    /* 번호: 상태를 색이 아니라 모양으로. 남은 곳은 먹 숫자만, 본 곳은 먹으로 채운 칸 안의 숫자, 지금은 현판 안의 금빛 번호 */
+    .num { flex: none; width: 32px; height: 32px; display: grid; place-items: center; font-size: 1.125rem; color: var(--ink); }
+    .seen .num { background: var(--ink); color: var(--pane); font-size: .9375rem; }
     .seen summary b { color: var(--muted); }
-    /* 이미 본 곳은 이름만 한 줄로 (누르면 다시 펼쳐짐, 터치 높이 44px 유지) */
-    .seen:not([open]) summary { padding-block: 7px; min-height: 44px; }
     .seen:not([open]) summary small { display: none; }
-    .seen:not([open]) .num { width: 26px; height: 26px; }
-    summary b { display: block; font-size: 1.125rem; line-height: 1.4; color: var(--navy); }
-    summary small { color: var(--muted); font-size: .875rem; }
-    .body { padding: 0 14px 14px 56px; }
-    .find { display: flex; gap: 8px; align-items: center; background: var(--sky); color: var(--navy);
-            border-radius: 10px; padding: 8px 10px; margin: 0 0 10px; font-size: .95rem; }
-    .find svg { flex: none; }
-    .body p { margin: 0 0 12px; }
-    .actions { display: flex; gap: 8px; flex-wrap: wrap; }
-    .mark[aria-pressed="true"] { background: #e3f6ee; border-color: var(--ok); color: var(--ok); }
-    .mark[aria-pressed="true"]::before { content: "✓ " / ""; }
+    /* 펼친 전각 = 현판 */
+    summary .row { display: contents; }
+    details[open] summary { display: block; padding: 0; border: 0; background: none; }
+    details[open] summary .row { display: none; }
+    summary .plaque { display: none; }
+    details[open] summary .plaque { display: block; padding: 18px 12px 14px; transform-origin: 50% 0; animation: hang .6s cubic-bezier(.2, 1.4, .4, 1); }
+    .plaque .hj { display: block; font: 900 clamp(3.5rem, 16vw, 5rem)/1.1 var(--hanja); letter-spacing: .08em; }
+    .plaque .ko { display: block; margin-top: 6px; font: 400 1.125rem/1.2 var(--brush); color: var(--hanji); }
+    .plaque .ko em { font-style: normal; color: var(--gold); margin-right: 8px; font-family: var(--sans); font-weight: 700; font-size: .9375rem; }
+    details[open] summary .pillars { display: flex; }
+    summary .pillars { display: none; }
+    .body { padding: 0 0 12px; }
+    /* 사극 자막 띠: 가운데 맞춘 한 줄 자막, 찾을 것만 금빛으로 */
+    .find { margin: 0 0 12px; padding: 14px 16px; background: var(--band); color: var(--hanji); text-align: center; font-size: 1.1875rem; line-height: 1.5; text-wrap: balance; }
+    .find b { font-weight: 400; color: var(--gold); }
+    .body > p { margin: 0 0 12px; }
+    .mapslot { margin: 0 0 12px; }
+    .actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .actions .next { grid-column: 1 / -1; min-height: 52px; font-size: 1.0625rem; }
+    .mark[aria-pressed="true"] { background: var(--ink); color: var(--pane); }
+    .done { margin-top: 14px; padding: 16px; background: var(--band); color: var(--hanji); }
+    .done p { margin: 0 0 6px; }
+    .done b { font: 400 1.375rem var(--brush); color: var(--gold); }
+    .linkish { background: none; border: 0; padding: 12px 0; min-height: 0; color: var(--muted); text-decoration: underline; font-size: .875rem; }
     #toast { position: fixed; z-index: 2000; left: 16px; right: 16px; bottom: 72px; max-width: 608px; margin: 0 auto;
-             display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 10px 14px;
-             background: var(--navy); color: #fff; border-radius: 12px; box-shadow: 0 4px 16px rgba(42, 36, 32, .3); }
-    #toast button { background: none; border: 0; padding: 6px 4px; color: #fff; font-weight: 700; text-decoration: underline; }
-    .done { margin-top: 14px; padding: 16px; border-radius: 14px; background: var(--sky); color: var(--navy); }
-    .done p { margin: 0 0 8px; }
+             display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 10px 14px; background: var(--band); color: var(--hanji); }
+    #toast button { background: none; border: 0; padding: 6px 4px; color: var(--gold); font-weight: 700; text-decoration: underline; }
+
+    /* 지도 */
+    .mapbox { position: relative; height: clamp(150px, 21dvh, 200px); border: 1px solid var(--ink); }
+    .mapbox.big { height: clamp(240px, 50dvh, 460px); }
+    #map { height: 100%; background: #dfddd6; }
+    /* 오른쪽 위: 아래쪽 OpenStreetMap 출처 표기를 가리지 않게 */
+    .mapctl { position: absolute; z-index: 1000; right: 8px; top: 8px; display: flex; gap: 6px; }
+    .mapctl button { min-height: 40px; padding: 6px 12px; font-size: .875rem; }
+    #locmsg { margin: 6px 0 0; font-size: .875rem; color: var(--muted); }
+    #locmsg:empty { display: none; }
+    .pin span { display: grid; place-items: center; width: 28px; height: 28px; background: var(--pane); color: var(--ink);
+                border: 2px dashed var(--ink); font: 700 12px var(--sans); }
+    .pin.seen span { border-style: solid; background: var(--ink); color: var(--pane); }
+    .pin.on span { border: 2px solid var(--gold); background: var(--lacquer); color: var(--gold); width: 32px; height: 32px; }
+    .arrow i { display: block; width: 0; height: 0; margin: 0 auto; border-top: 6px solid transparent; border-bottom: 6px solid transparent; border-left: 11px solid var(--dan); }
+    /* 내 위치: 아래 끝이 실제 위치를 가리키는 주칠 물방울 */
+    .me span { display: grid; place-items: center; width: 30px; height: 30px; border-radius: 50% 50% 50% 0; transform: rotate(-45deg);
+               background: var(--dan); border: 2px solid #fff; box-shadow: 0 2px 6px rgba(0, 0, 0, .35); }
+    .me b { transform: rotate(45deg); color: #fff; font-size: 12px; }
 
     /* 해설사 */
     #chat:not([hidden]) { display: flex; flex-direction: column; height: 100%; }
-    #log { flex: 1; overflow-y: auto; display: flex; flex-direction: column; gap: 8px; padding: 12px 0; }
-    .msg { padding: 10px 14px; border-radius: 14px; max-width: 85%; white-space: pre-wrap; overflow-wrap: anywhere; }
-    .user { align-self: flex-end; background: var(--blue); color: #fff; }
-    .bot { align-self: flex-start; background: var(--surface); border: 1px solid var(--line); }
-    .err { align-self: flex-start; background: #fdecea; color: #8a1c13; }
-    .err a { display: block; margin-top: 6px; color: #8a1c13; }
-    .err button { display: block; margin-top: 6px; padding: 4px 10px; background: #fff; color: #8a1c13; border: 1px solid #f3c2bd; }
+    .screen-h { font-size: 1.5rem; padding-bottom: 8px; border-bottom: 1px solid var(--line); }
+    /* 해설사는 신하 캐릭터가 맡음 */
+    .chat-head { display: flex; align-items: flex-end; gap: 10px; padding-bottom: 6px; border-bottom: 1px solid var(--line); }
+    .chat-head h2 { font-size: 1.5rem; padding-bottom: 6px; }
+    .chat-head img { flex: none; display: block; height: 66px; width: auto; }
+    #login .mascot { display: block; margin: -4px auto 0; height: 130px; width: auto; }
+    .ctx { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-top: 10px; padding: 8px 12px; background: var(--band); color: var(--hanji); font-size: .9375rem; }
+    .ctx a { color: var(--gold); }
+    #log { flex: 1; overflow-y: auto; display: flex; flex-direction: column; gap: 10px; padding: 14px 0; }
+    .msg { padding: 10px 14px; max-width: 86%; white-space: pre-wrap; overflow-wrap: anywhere; }
+    .user { align-self: flex-end; background: var(--ink); color: var(--pane); }
+    .bot { align-self: flex-start; background: var(--pane); border-left: 0; border: 1px solid var(--line); }
     .pending { color: var(--muted); }
-    .ctx { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-top: 10px;
-           background: var(--sky); color: var(--navy); border-radius: 10px; padding: 8px 12px; font-size: .9rem; }
+    .err { align-self: flex-start; background: #f6e3df; color: #6f1f16; border: 1px solid #d9a79d; }
+    .err a { display: block; margin-top: 6px; color: #6f1f16; }
+    .err button { display: block; margin-top: 8px; min-height: 40px; padding: 6px 12px; background: #fff; color: #6f1f16; border: 1px solid #6f1f16; }
     .chips { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; }
-    .chip { background: var(--surface); color: var(--blue); border: 1px solid var(--line); border-radius: 999px; padding: 6px 12px; font-size: .9rem; }
+    .chip { min-height: 40px; padding: 6px 12px; background: var(--pane); color: var(--ink); border: 1px solid var(--line); font-size: .9375rem; }
     form { display: flex; gap: 8px; }
-    input { flex: 1; min-width: 0; padding: 12px; font: inherit; color: inherit; background: var(--surface); border: 1px solid var(--line); border-radius: 10px; }
+    input { flex: 1; min-width: 0; min-height: 48px; padding: 10px 12px; font: inherit; font-size: 1rem; color: inherit; background: #fff; border: 1px solid var(--ink); border-radius: 2px; }
     input::placeholder { color: var(--muted); }
-    button:disabled { opacity: .5; }
 
-    /* 관람 정보 */
-    .card { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 14px; margin-top: 10px; }
-    .card h3 { margin: 0 0 6px; font-size: 1.125rem; color: var(--navy); display: flex; align-items: center; gap: 8px; }
-    .card p { margin: 0; }
-    .card ul { margin: 0; padding-left: 18px; }
-    .card li + li { margin-top: 4px; }
-    .card.key { background: var(--sky); border-color: var(--blue); }
-    .ico { flex: none; width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; background: var(--sky); color: var(--blue); }
-    .key .ico { background: var(--surface); }
-    .btns { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
-    .btns a { text-decoration: none; border-radius: 10px; padding: 8px 12px; font-size: .9rem; }
-    .btns a.primary { background: var(--blue); color: #fff; }
-    .btns a.secondary { background: var(--surface); border: 1px solid var(--line); }
-    .muted { color: var(--muted); font-size: .9rem; }
+    /* 관람 정보: 괘선으로 나눈 항목 */
+    .sect { padding: 16px 0; border-bottom: 1px solid var(--line); }
+    .sect h3 { font-size: 1.25rem; margin-bottom: 6px; }
+    .sect p { margin: 0; }
+    .sect ul { margin: 0; padding-left: 18px; }
+    .sect li + li { margin-top: 4px; }
+    .sect.key { margin-top: 12px; padding: 16px; background: var(--band); color: var(--hanji); border: 0; }
+    .sect.key h3 { color: var(--gold); }
+    .btns { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+    .btns a { display: inline-flex; align-items: center; min-height: 44px; padding: 8px 14px; text-decoration: none; font-weight: 700; }
+    .btns a.primary { background: var(--dan); color: #fff; }
+    .btns a.secondary { background: var(--pane); color: var(--ink); border: 1px solid var(--ink); }
+    .muted { color: var(--muted); font-size: .9375rem; }
 
-    nav { display: flex; border-top: 1px solid var(--line); background: var(--surface); }
-    nav a { flex: 1; text-align: center; padding: 10px 0 12px; color: var(--muted); text-decoration: none; font-size: .9rem; }
-    nav a[aria-current="page"] { color: var(--blue); font-weight: 700; box-shadow: inset 0 3px 0 var(--blue); }
+    nav { display: grid; grid-template-columns: repeat(3, 1fr); border-top: 2px solid var(--ink); background: var(--pane); }
+    nav a { min-height: 56px; display: grid; place-items: center; color: var(--muted); text-decoration: none; font-size: .9375rem; }
+    nav a[aria-current="page"] { color: var(--ink); font-weight: 700; box-shadow: inset 0 4px 0 var(--dan); }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { animation: none !important; transition: none !important; }
+      #splash .run { display: none; }
+    }
   </style>
 </head>
 <body>
-<!-- 배경 무늬: 기와지붕, 구름 문양, 부채, 청사초롱 선 아이콘을 옅게 반복 (스플래시와 로그인이 함께 씀) -->
-<svg width="0" height="0" style="position: absolute" aria-hidden="true">
-    <defs>
-      <pattern id="motif" width="150" height="150" patternUnits="userSpaceOnUse" patternTransform="rotate(-14)">
-        <g fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" opacity=".13">
-          <g transform="translate(14 16)"><path d="M2 9c4.5.5 9-1.5 16-6.5 7 5 11.5 7 16 6.5"/><path d="M6 10h24M9 10v9M27 10v9M15 13v6M21 13v6M4 20h28"/></g>
-          <g transform="translate(92 22) rotate(12)"><path d="M3 16a5 5 0 0 1 5-5 6.5 6.5 0 0 1 12.5 0 4 4 0 1 1 0 8H6a3 3 0 0 1-3-3z"/><path d="M12 13a2 2 0 1 1 2 2"/></g>
-          <g transform="translate(30 88) rotate(-14)"><path d="M2 20a16 16 0 0 1 32 0z"/><path d="M18 20 8 8M18 20 18 4M18 20 28 8"/><path d="M18 20v10"/></g>
-          <g transform="translate(104 92)"><path d="M10 2h12M16 2v4"/><rect x="7" y="6" width="18" height="22" rx="7"/><path d="M7 17h18M12 28v4M20 28v4M16 32v6"/></g>
-        </g>
-      </pattern>
-    </defs>
-</svg>
 <div id="splash" role="status" aria-label="궁금하궁을 여는 중. 누르면 건너뛰어요.">
-  <svg class="motif" aria-hidden="true"><rect width="100%" height="100%" fill="url(#motif)"/></svg>
-  <div class="blob">
-    <div class="logo">
-      <svg width="52" height="33" viewBox="0 0 72 46" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-        <path d="M4 18c9 1 18-3 32-13 14 10 23 14 32 13"/>
-        <path d="M12 20h48"/>
-        <path d="M18 20v18M54 20v18M30 26v12M42 26v12"/>
-        <path d="M8 40h56"/>
-      </svg>
-      <p class="t" aria-hidden="true"><span>궁</span><span>금</span><span>하</span><span>궁</span></p>
-      <p class="s">걷다가 궁금하면, 바로 물어보궁</p>
+  <div>
+    <div class="sign">
+      <div class="plaque"><p class="t" aria-hidden="true"><span>궁</span><span>금</span><span>하</span><span>궁</span></p></div>
+      <div class="pillars" aria-hidden="true"><i></i><i></i></div>
     </div>
+    <p class="s">걷다가 궁금하면, 바로 물어보궁</p>
   </div>
-  <!-- 왕이 신나게 뛰어 지나가고, 한 박자 뒤 신하들이 "전하~!" 하며 쫓아감 -->
+  <!-- 왕이 신나게 뛰어 지나가고, 한 박자 뒤 궁녀·신하·강아지가 "전하~!" 하며 쫓아감 -->
   <div class="run king" aria-hidden="true">
-    <span class="puff"></span><span class="puff"></span><span class="puff"></span>
-    <!-- 이등신 임금: 큰 머리, 웃는 눈, 볼터치, 통통한 곤룡포 -->
-    <svg viewBox="0 0 80 92" width="88" height="101">
-      <g stroke="#1b2a6b" stroke-width="3" stroke-linecap="round" opacity=".25"><path d="M2 52h10M0 62h8M4 72h9"/></g>
-      <g class="bob">
-        <path class="leg" d="M33 76v10" stroke="#3a2a2a" stroke-width="7" stroke-linecap="round"/>
-        <path class="leg b" d="M47 76v10" stroke="#3a2a2a" stroke-width="7" stroke-linecap="round"/>
-        <path class="arm" d="M25 58l-8 6" stroke="#a8262e" stroke-width="8" stroke-linecap="round"/>
-        <rect x="22" y="46" width="36" height="33" rx="16" fill="#c8323a"/>
-        <rect x="22" y="63" width="36" height="5" fill="#e8b730"/>
-        <circle cx="40" cy="55" r="4.5" fill="#f3c74e"/>
-        <path class="arm b" d="M55 57l10-5" stroke="#c8323a" stroke-width="8" stroke-linecap="round"/>
-        <circle cx="40" cy="30" r="20" fill="#ffe2cc"/>
-        <ellipse cx="28" cy="37" rx="4.5" ry="2.8" fill="#ff9aa6" opacity=".75"/>
-        <ellipse cx="52" cy="37" rx="4.5" ry="2.8" fill="#ff9aa6" opacity=".75"/>
-        <path d="M30 31q3.5-4.5 7 0M43 31q3.5-4.5 7 0" stroke="#3a2a2a" stroke-width="2.6" fill="none" stroke-linecap="round"/>
-        <path d="M35 38q5 6 10 0z" fill="#3a2a2a"/>
-        <path d="M37.5 40.5q2.5 2 5 0" stroke="#ff7a86" stroke-width="2" fill="none" stroke-linecap="round"/>
-        <circle cx="31" cy="8" r="6.5" fill="#2a2a2a"/>
-        <circle cx="45" cy="7" r="6.5" fill="#2a2a2a"/>
-        <path d="M21 22a19 15 0 0 1 38 0z" fill="#2a2a2a"/>
-        <rect x="20" y="19" width="40" height="6" rx="3" fill="#2a2a2a"/>
-        <circle cx="40" cy="15" r="2.2" fill="#f3c74e"/>
-      </g>
-    </svg>
+    <span class="flip"><span class="puff"></span><span class="puff"></span><span class="puff"></span><img src="images/king.webp" alt="" width="94" height="150" class="bob"></span>
   </div>
   <div class="run crew" aria-hidden="true">
     <span class="shout">전하~!</span>
     <span class="shout b">거기 서시옵소서!</span>
-    <svg class="hat" viewBox="0 0 60 14" width="54" height="13"><path d="M16 13a14 11 0 0 1 28 0z" fill="#2a2a2a"/><rect x="0" y="7" width="17" height="5.5" rx="2.75" fill="#2a2a2a"/><rect x="43" y="7" width="17" height="5.5" rx="2.75" fill="#2a2a2a"/></svg>
-    <!-- 신하 한 명. 나머지 둘은 스크립트가 관복 색만 바꿔 복제 -->
-    <!-- 이등신 신하: 큰 눈, 당황한 눈썹, 동그란 입, 땀방울 -->
-    <svg viewBox="0 0 80 92" width="72" height="83" class="sinha" style="color: #2f7d6d">
-      <g class="bob">
-        <path class="leg" d="M33 76v10" stroke="#3a2a2a" stroke-width="7" stroke-linecap="round"/>
-        <path class="leg b" d="M47 76v10" stroke="#3a2a2a" stroke-width="7" stroke-linecap="round"/>
-        <path class="arm" d="M25 56l-8-11" stroke="currentColor" stroke-width="8" stroke-linecap="round"/>
-        <rect x="22" y="48" width="36" height="31" rx="15" fill="currentColor"/>
-        <rect x="33" y="55" width="14" height="12" rx="3" fill="#f3c74e"/>
-        <path class="arm b" d="M55 56l9-11" stroke="currentColor" stroke-width="8" stroke-linecap="round"/>
-        <circle cx="40" cy="32" r="19" fill="#ffe2cc"/>
-        <ellipse cx="29" cy="39" rx="4" ry="2.5" fill="#ff9aa6" opacity=".7"/>
-        <ellipse cx="51" cy="39" rx="4" ry="2.5" fill="#ff9aa6" opacity=".7"/>
-        <path d="M29 25l6 2.5M51 25l-6 2.5" stroke="#3a2a2a" stroke-width="2.2" stroke-linecap="round"/>
-        <circle cx="34" cy="32" r="3.4" fill="#3a2a2a"/><circle cx="35.2" cy="30.8" r="1.2" fill="#fff"/>
-        <circle cx="46" cy="32" r="3.4" fill="#3a2a2a"/><circle cx="47.2" cy="30.8" r="1.2" fill="#fff"/>
-        <ellipse cx="40" cy="41" rx="3" ry="3.6" fill="#3a2a2a"/>
-        <path d="M61 28q3.5 5.5 0 8q-3.5-2.5 0-8z" fill="#8fd3ff"/>
-        <g class="hatpart">
-          <path d="M26 25a14 11 0 0 1 28 0z" fill="#2a2a2a"/>
-          <rect x="10" y="19" width="17" height="5.5" rx="2.75" fill="#2a2a2a"/>
-          <rect x="53" y="19" width="17" height="5.5" rx="2.75" fill="#2a2a2a"/>
-        </g>
-      </g>
-    </svg>
+    <span class="flip"><img src="images/gungnyeo.webp" alt="" width="96" height="136" class="bob"></span>
+    <span class="flip"><img src="images/sinha.webp" alt="" width="92" height="136" class="bob"></span>
+    <span class="flip"><img src="images/dog.webp" alt="" width="70" height="56" class="bob"></span>
   </div>
 </div>
 <header><h1>궁금하궁</h1><a href="#login">로그인</a></header>
 <main>
   <section id="login" class="view" hidden aria-labelledby="login-h">
-    <svg class="motif" aria-hidden="true"><rect width="100%" height="100%" fill="url(#motif)"/></svg>
     <div class="intro">
-      <div class="blob"><div>
-        <svg width="56" height="36" viewBox="0 0 72 46" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <path d="M4 18c9 1 18-3 32-13 14 10 23 14 32 13"/><path d="M12 20h48"/><path d="M18 20v18M54 20v18M30 26v12M42 26v12"/><path d="M8 40h56"/>
-        </svg>
-        <h2 id="login-h">궁금하궁</h2>
-      </div></div>
-      <p class="lede">열 곳의 전각을 따라 걸으며, 눈앞에서 찾아볼 것을 짚어 주는 궁궐 안내예요.</p>
+      <div class="sign">
+        <div class="plaque"><h2 id="login-h">궁금하궁</h2></div>
+        <div class="pillars" aria-hidden="true"><i></i><i></i></div>
+      </div>
+      <img class="mascot" src="images/king.webp" alt="" width="81" height="130">
+      <p class="lede">열 곳의 전각을 따라 걸으시면, 눈앞에서 찾아보실 것을 짚어 드리옵니다.</p>
     </div>
     <div class="login-actions">
       <button type="button" class="sns kakao" data-sns="카카오">
@@ -333,84 +282,85 @@
         Google로 시작하기
       </button>
       <p id="login-msg" aria-live="polite"></p>
-      <button type="button" class="secondary" id="guest">로그인 없이 둘러보기</button>
+      <button type="button" class="primary" id="guest">로그인 없이 입궐하기</button>
     </div>
   </section>
 
   <section id="route" class="view" aria-labelledby="route-h">
     <div class="stick" id="stick">
       <div class="progress">
-        <h2 id="route-h">추천 동선</h2>
-        <small><span id="count">0</span> / 10곳</small>
+        <h2 id="route-h">행차 순서</h2>
+        <small><b id="count">0</b> / 10곳 둘러보심</small>
       </div>
       <div class="bar" aria-hidden="true"><div id="bar"></div></div>
-      <div class="mapbox" id="mapbox">
-        <div id="map" role="application" aria-label="경복궁 지도. 번호를 누르면 해당 건물 설명이 펼쳐져요."></div>
-        <div class="mapctl">
-          <button class="secondary" id="mapsize" type="button" aria-expanded="false" aria-controls="mapbox">지도 크게</button>
-          <button class="primary" id="locate" type="button">내 위치 보기</button>
-        </div>
-      </div>
-      <p id="locmsg" aria-live="polite"></p>
     </div>
+    <!-- 지도는 펼친 전각 안(.mapslot)으로 옮겨 다닌다 -->
+    <div class="mapbox" id="mapbox">
+      <div id="map" role="application" aria-label="경복궁 지도. 번호를 누르면 그 전각의 현판이 걸려요."></div>
+      <div class="mapctl">
+        <button class="secondary" id="mapsize" type="button" aria-expanded="false" aria-controls="mapbox">지도 크게</button>
+        <button class="primary" id="locate" type="button">내 위치</button>
+      </div>
+    </div>
+    <p id="locmsg" aria-live="polite"></p>
     <ol id="stops"></ol>
     <div class="done" id="done" hidden>
-      <p><b>10곳을 모두 봤어요.</b></p>
-      <p>북쪽 신무문으로 나가거나, 왔던 길로 광화문까지 돌아갈 수 있어요.</p>
+      <p><b>열 곳을 모두 둘러보셨사옵니다.</b></p>
+      <p>북쪽 신무문으로 나가시거나, 오신 길로 광화문까지 돌아가실 수 있사옵니다.</p>
     </div>
     <p><button class="linkish" id="reset">처음부터 다시</button></p>
-    <div id="toast" role="status" hidden><span>본 곳 기록을 지웠어요.</span><button type="button" id="undo">되돌리기</button></div>
+    <div id="toast" role="status" hidden><span>본 곳 기록을 지웠사옵니다.</span><button type="button" id="undo">되돌리기</button></div>
   </section>
 
   <section id="chat" class="view" hidden aria-labelledby="chat-h">
-    <h2 id="chat-h">해설사에게 묻기</h2>
-    <div class="ctx" id="ctx" hidden><span><b id="ctx-name"></b>에 대해 묻는 중</span><a href="#route">동선으로 돌아가기</a></div>
+    <div class="chat-head"><img src="images/sinha.webp" alt="" width="45" height="66"><h2 id="chat-h">해설사에게 하문하기</h2></div>
+    <div class="ctx" id="ctx" hidden><span><b id="ctx-name"></b>에 대해 하문하시는 중</span><a href="#route">동선으로 돌아가기</a></div>
     <div id="log" aria-live="polite">
-      <div class="msg bot">안녕하세요! 궁금하궁 해설사예요. 궁금한 걸 물어보거나 아래 질문을 눌러 보세요.</div>
+      <div class="msg bot">전하, 해설사 대령하였사옵니다. 궁금하신 것을 하문하시거나 아래 물음을 눌러 주시옵소서.</div>
     </div>
     <div class="chips" id="chips"></div>
     <form id="form">
-      <label for="q" class="sr-only">질문</label>
-      <input id="q" maxlength="500" placeholder="질문을 입력하세요" autocomplete="off" required>
-      <button class="primary">보내기</button>
+      <label for="q" class="sr-only">물음</label>
+      <input id="q" maxlength="460" placeholder="하문하실 것을 적어 주시옵소서" autocomplete="off" required>
+      <button class="primary">하문하기</button>
     </form>
   </section>
 
   <section id="info" class="view" hidden aria-labelledby="info-h">
-    <h2 id="info-h">관람 정보</h2>
-    <div class="card key">
-      <h3><span class="ico"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></span>가기 전에 확인하세요</h3>
-      <p>관람 시간, 휴궁일, 입장료, 한복 입장 혜택은 자주 바뀌어요. 공식 사이트에서 오늘 정보를 확인하세요.</p>
+    <h2 id="info-h" class="screen-h">관람 정보</h2>
+    <div class="sect key">
+      <h3>입궐 전에 살피시옵소서</h3>
+      <p>관람 시간, 휴궁일, 입장료, 한복 입장 혜택은 자주 바뀌옵니다. 공식 사이트에서 오늘 정보를 확인해 주시옵소서.</p>
       <div class="btns"><a class="primary" href="https://royal.khs.go.kr/" target="_blank" rel="noopener">공식 사이트에서 확인</a></div>
     </div>
-    <div class="card">
-      <h3><span class="ico"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 21s-7-6.2-7-12a7 7 0 0 1 14 0c0 5.8-7 12-7 12z"/><circle cx="12" cy="9" r="2.5"/></svg></span>오시는 길</h3>
+    <div class="sect">
+      <h3>오시는 길</h3>
       <ul>
-        <li>지하철 3호선 경복궁역 5번 출구 쪽이 가장 가까워요.</li>
-        <li>5호선 광화문역에서 내려 광화문 광장을 지나 정문으로 들어갈 수도 있어요.</li>
+        <li>지하철 3호선 경복궁역 5번 출구 쪽이 가장 가깝사옵니다.</li>
+        <li>5호선 광화문역에서 내려 광화문 광장을 지나 정문으로 드실 수도 있사옵니다.</li>
       </ul>
       <div class="btns">
         <a class="secondary" href="https://map.naver.com/p/search/%EA%B2%BD%EB%B3%B5%EA%B6%81" target="_blank" rel="noopener">네이버 지도</a>
         <a class="secondary" href="https://map.kakao.com/link/search/%EA%B2%BD%EB%B3%B5%EA%B6%81" target="_blank" rel="noopener">카카오맵</a>
       </div>
     </div>
-    <div class="card">
-      <h3><span class="ico"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 19l4-14h8l4 14"/><path d="M6 13h12"/></svg></span>관람 팁</h3>
+    <div class="sect">
+      <h3>관람 팁</h3>
       <ul>
-        <li>추천 동선을 다 돌면 약 1시간 30분~2시간 걸려요. <a href="#route">동선 보기</a></li>
-        <li>바닥이 흙과 박석이라 편한 신발이 좋아요.</li>
-        <li>그늘이 적어요. 여름엔 모자와 물을 챙기세요.</li>
+        <li>열 곳을 다 도시면 1시간 30분에서 2시간쯤 걸리옵니다. <a href="#route">행차 순서 보기</a></li>
+        <li>바닥이 흙과 박석이라 편한 신발이 좋사옵니다.</li>
+        <li>그늘이 적사옵니다. 여름엔 모자와 물을 챙기시옵소서.</li>
       </ul>
     </div>
-    <div class="card">
-      <h3><span class="ico"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z"/></svg></span>함께 즐길 거리</h3>
+    <div class="sect">
+      <h3>함께 즐기실 거리</h3>
       <ul>
-        <li><b>수문장 교대의식</b>: 광화문 앞에서 열려요. 시간은 공식 사이트에서 확인하세요.</li>
+        <li><b>수문장 교대의식</b>: 광화문 앞에서 열리옵니다. 시간은 공식 사이트에서 확인하시옵소서.</li>
         <li><b>국립고궁박물관</b>: 광화문 안쪽 서편, 조선 왕실 유물 전시</li>
         <li><b>국립민속박물관</b>: 경복궁 동북쪽</li>
       </ul>
     </div>
-    <p class="muted">더 궁금한 게 있으면 <a href="#chat">해설사에게 물어보세요</a>.</p>
+    <p class="muted" style="margin-top:16px">더 궁금하신 것은 <a href="#chat">해설사에게 하문하시옵소서</a>.</p>
   </section>
 </main>
 <nav aria-label="화면">
@@ -422,40 +372,51 @@
   // 내용을 고치려면 이 목록만 수정하세요. 사실 확인 전 초안입니다.
   const STOPS = [
     // pos: 지도 핀 위치(위도, 경도). OpenStreetMap 건물 위치에 눈으로 맞춘 값이라 10~20m 오차가 있을 수 있음
-    { name: "광화문", pos: [37.5759, 126.9769], sum: "경복궁의 정문", find: "문 앞 넓은 단(월대)과 해태상",
-      body: "경복궁 남쪽의 정문으로, 가운데 문은 왕이 지나던 길이에요. 일제강점기에 옮겨지고 한국전쟁 때 불탔다가 2010년 원래 자리에 다시 세웠어요. 문 앞 월대는 2023년에 복원됐어요." },
-    { name: "흥례문 · 영제교", pos: [37.5772, 126.9769], sum: "궁 안으로 들어가는 두 번째 문과 돌다리", find: "다리 양옆 물길 둑의 돌짐승(천록)",
-      body: "광화문과 근정전 사이의 문이에요. 문 안쪽의 영제교는 궁으로 흐르는 물길(금천) 위에 놓인 돌다리로, 나쁜 기운을 막는다는 뜻이 담겨 있어요." },
-    { name: "근정전", pos: [37.5786, 126.9770], sum: "즉위식과 조회를 하던 가장 큰 건물", find: "마당에 줄지어 선 품계석",
-      body: "경복궁의 정전이자 국보예요. 왕의 즉위식, 신하들의 조회, 외국 사신 접견 같은 큰 행사를 치렀어요. 마당의 품계석은 신하들이 벼슬 순서대로 서던 자리를 표시해요." },
-    { name: "사정전", pos: [37.5791, 126.9770], sum: "왕이 신하와 나랏일을 의논하던 집무실", find: "양옆의 만춘전과 천추전",
-      body: "왕이 매일 신하들과 회의하고 공부(경연)하던 편전이에요. 근정전이 행사장이라면 사정전은 실제로 일하던 사무실이에요." },
-    { name: "수정전 · 경회루", pos: [37.5797, 126.9759], sum: "집현전 자리, 그리고 연못 위 잔치 누각", find: "연못에 비친 경회루와 돌기둥",
-      body: "수정전은 세종 때 집현전이 있던 자리예요. 경회루는 연못 위에 세운 큰 누각으로, 나라의 잔치와 외국 사신 접대를 하던 곳이며 국보예요." },
-    { name: "강녕전 · 교태전", pos: [37.5797, 126.9770], sum: "왕과 왕비가 생활하던 곳", find: "교태전 뒤뜰 아미산의 굴뚝",
-      body: "강녕전은 왕의 침전, 교태전은 왕비의 침전이에요. 두 건물 모두 지붕 꼭대기의 용마루가 없는 것이 특징이에요. 교태전 뒤 계단식 화단 아미산에는 무늬를 새긴 굴뚝이 있어요." },
-    { name: "자경전", pos: [37.5804, 126.9782], sum: "대비를 위해 지은 건물", find: "십장생 무늬 굴뚝과 꽃담",
-      body: "고종 때 대비(신정왕후)를 위해 지은 건물이에요. 오래 살기를 바라는 십장생 무늬 굴뚝과 꽃무늬 담장이 유명해요." },
-    { name: "향원정", pos: [37.5822, 126.9771], sum: "연못 섬 위의 육각 정자", find: "정자로 건너가는 다리(취향교)",
-      body: "고종 때 연못 한가운데 섬에 지은 2층 육각 정자예요. 사계절 풍경이 아름다워 사진 찍기 좋은 곳이에요." },
-    { name: "건청궁", pos: [37.5830, 126.9772], sum: "처음 전등을 밝힌 곳, 을미사변의 현장", find: "근처의 '전기 발상지' 표석",
-      body: "고종과 명성황후가 머물던 곳이에요. 1887년 우리나라 궁궐에서 처음으로 전등을 밝혔고, 1895년 명성황후가 시해된 을미사변이 일어난 곳이기도 해요." },
-    { name: "집옥재", pos: [37.58345, 126.9761], sum: "고종의 서재", find: "중국풍 벽돌 벽",
-      body: "고종이 책을 두고 외국 사신을 만나던 서재예요. 다른 전각과 달리 벽돌을 쓴 중국풍 건물이에요." },
+    { name: "광화문", hanja: "光化門", pos: [37.5759, 126.9769], sum: "경복궁의 정문", find: "문 앞 넓은 단(월대)과 해태상",
+      body: "경복궁 남쪽의 정문으로, 가운데 문은 왕이 지나던 길이옵니다. 일제강점기에 옮겨지고 한국전쟁 때 불탔다가 2010년 원래 자리에 다시 세웠사옵니다. 문 앞 월대는 2023년에 복원되었사옵니다." },
+    { name: "흥례문 · 영제교", hanja: "興禮門", pos: [37.5772, 126.9769], sum: "궁 안으로 들어가는 두 번째 문과 돌다리", find: "다리 양옆 물길 둑의 돌짐승(천록)",
+      body: "광화문과 근정전 사이의 문이옵니다. 문 안쪽의 영제교는 궁으로 흐르는 물길(금천) 위에 놓인 돌다리로, 나쁜 기운을 막는다는 뜻이 담겨 있사옵니다." },
+    { name: "근정전", hanja: "勤政殿", pos: [37.5786, 126.9770], sum: "즉위식과 조회를 하던 가장 큰 건물", find: "마당에 줄지어 선 품계석",
+      body: "경복궁의 정전이자 국보이옵니다. 즉위식, 신하들의 조회, 외국 사신 접견 같은 큰 행사를 치렀사옵니다. 마당의 품계석은 신하들이 벼슬 순서대로 서던 자리를 표시하옵니다." },
+    { name: "사정전", hanja: "思政殿", pos: [37.5791, 126.9770], sum: "왕이 신하와 나랏일을 의논하던 집무실", find: "양옆의 만춘전과 천추전",
+      body: "왕이 매일 신하들과 회의하고 공부(경연)하던 편전이옵니다. 근정전이 행사장이라면 사정전은 실제로 일하던 집무실이옵니다." },
+    { name: "수정전 · 경회루", hanja: "慶會樓", pos: [37.5797, 126.9759], sum: "집현전 자리, 그리고 연못 위 잔치 누각", find: "연못에 비친 경회루와 돌기둥",
+      body: "수정전은 세종 때 집현전이 있던 자리이옵니다. 경회루는 연못 위에 세운 큰 누각으로, 나라의 잔치와 외국 사신 접대를 하던 곳이며 국보이옵니다." },
+    { name: "강녕전 · 교태전", hanja: "康寧殿", pos: [37.5797, 126.9770], sum: "왕과 왕비가 생활하던 곳", find: "교태전 뒤뜰 아미산의 굴뚝",
+      body: "강녕전은 왕의 침전, 교태전은 왕비의 침전이옵니다. 두 건물 모두 지붕 꼭대기의 용마루가 없는 것이 특징이옵니다. 교태전 뒤 계단식 화단 아미산에는 무늬를 새긴 굴뚝이 있사옵니다." },
+    { name: "자경전", hanja: "慈慶殿", pos: [37.5804, 126.9782], sum: "대비를 위해 지은 건물", find: "십장생 무늬 굴뚝과 꽃담",
+      body: "고종 때 대비(신정왕후)를 위해 지은 건물이옵니다. 오래 살기를 바라는 십장생 무늬 굴뚝과 꽃무늬 담장이 이름나 있사옵니다." },
+    { name: "향원정", hanja: "香遠亭", pos: [37.5822, 126.9771], sum: "연못 섬 위의 육각 정자", find: "정자로 건너가는 다리(취향교)",
+      body: "고종 때 연못 한가운데 섬에 지은 2층 육각 정자이옵니다. 사계절 풍경이 아름다워 사진 찍기 좋은 곳이옵니다." },
+    { name: "건청궁", hanja: "乾淸宮", pos: [37.5830, 126.9772], sum: "처음 전등을 밝힌 곳, 을미사변의 현장", find: "근처의 '전기 발상지' 표석",
+      body: "고종과 명성황후가 머물던 곳이옵니다. 1887년 우리나라 궁궐에서 처음으로 전등을 밝혔고, 1895년 명성황후가 시해된 을미사변이 일어난 곳이기도 하옵니다." },
+    { name: "집옥재", hanja: "集玉齋", pos: [37.58345, 126.9761], sum: "고종의 서재", find: "중국풍 벽돌 벽",
+      body: "고종이 책을 두고 외국 사신을 만나던 서재이옵니다. 다른 전각과 달리 벽돌을 쓴 중국풍 건물이옵니다." },
   ];
 
+  // 찾을 것 뒤의 '을/를': 마지막 한글 글자에 받침이 있으면 '을' (괄호 안 설명은 건너뜀)
+  function josa(text) {
+    const last = text.replace(/\([^)]*\)$/, "").match(/[가-힣](?=[^가-힣]*$)/)?.[0];
+    return last && (last.charCodeAt(0) - 0xac00) % 28 ? "을" : "를";
+  }
+  console.assert(josa("품계석") === "을" && josa("굴뚝과 꽃담") === "을" && josa("해태상") === "을" && josa("벽돌 벽") === "을" && josa("다리(취향교)") === "를", "josa");
+
   const list = document.getElementById("stops");
-  const eye = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>';
   list.innerHTML = STOPS.map((s, i) => `
     <li><details data-i="${i}">
-      <summary><span class="num">${i + 1}</span><span><b>${s.name}</b><small>${s.sum}</small></span></summary>
+      <summary>
+        <span class="row"><span class="num">${i + 1}</span><span><b>${s.name}</b><small>${s.sum}</small></span></span>
+        <span class="plaque"><span class="hj" lang="ko-Hani">${s.hanja}</span><span class="ko"><em>${String(i + 1).padStart(2, "0")}</em>${s.name}</span></span>
+        <span class="pillars" aria-hidden="true"><i></i><i></i></span>
+      </summary>
       <div class="body">
-        <p class="find">${eye}<span>여기서 찾아보세요: ${s.find}</span></p>
+        <p class="find"><b>${s.find}</b>${josa(s.find)} 찾아보시옵소서</p>
         <p>${s.body}</p>
+        <div class="mapslot"></div>
         <div class="actions">
-          <button class="primary next">${i + 1 < STOPS.length ? `다음: ${STOPS[i + 1].name}` : "관람 끝"}</button>
-          <button class="secondary ask">해설사에게 묻기</button>
-          <button class="secondary mark" aria-pressed="false">봤어요</button>
+          <button class="primary next">${i + 1 < STOPS.length ? `다음 행차 · ${STOPS[i + 1].name}` : "행차를 마치기"}</button>
+          <button class="secondary ask">해설사에게 하문</button>
+          <button class="secondary mark" aria-pressed="false">봤사옵니다</button>
         </div>
       </div>
     </details></li>`).join("");
@@ -471,18 +432,18 @@
   const save = () => { try { localStorage.setItem("gbg-route", JSON.stringify(state)); } catch {} };
 
   // 지도: Leaflet을 못 불러오면(오프라인 등) 지도만 숨기고 목록은 그대로 동작
-  let map = null, pins = [], fitted = false;
+  let map = null, pins = [];
   const pinIcon = (i) => {
     const seen = state.seen.includes(i);
     return L.divIcon({ className: "pin" + (seen ? " seen" : "") + (items[i].open ? " on" : ""),
-                       html: `<span>${seen ? "✓" : i + 1}</span>`, iconSize: [26, 26] });
+                       html: `<span>${i + 1}</span>`, iconSize: [28, 28] });
   };
   if (window.L) {
     map = L.map("map", { scrollWheelZoom: false, zoomSnap: 0.5 });
     L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", { maxZoom: 19, attribution: "&copy; OpenStreetMap" }).addTo(map);
     // 동선: 점선으로 순서대로 잇고, 구간 가운데에 진행 방향 화살표
     // shortcut: 건물 사이를 직선으로 이어서 실제 걷는 길(담장·문)과는 다름, 실제 길이 필요하면 경로 좌표를 따로 그려야 함
-    L.polyline(STOPS.map((s) => s.pos), { color: "#8f3121", weight: 3, opacity: 0.7, dashArray: "6 6", interactive: false }).addTo(map);
+    L.polyline(STOPS.map((s) => s.pos), { color: "#8e2a1f", weight: 3, opacity: 0.75, dashArray: "6 6", interactive: false }).addTo(map);
     STOPS.slice(1).forEach((s, k) => {
       const [a, b] = [STOPS[k].pos, s.pos];
       const deg = Math.atan2(-(b[0] - a[0]), (b[1] - a[1]) * Math.cos(a[0] * Math.PI / 180)) * 180 / Math.PI;
@@ -495,35 +456,43 @@
   }
 
   const mapbox = document.getElementById("mapbox"), sizeBtn = document.getElementById("mapsize");
+  const locmsg = document.getElementById("locmsg");
+  // 지도와 위치 안내를 펼친 전각의 현판 아래로 옮기고, 그 전각을 가운데 둔다
+  function dockMap(i) {
+    const slot = items[i].querySelector(".mapslot");
+    slot.append(mapbox, locmsg);
+    if (!map) return;
+    map.invalidateSize();
+    map.setView(STOPS[i].pos, 17, { animate: false });
+  }
   function setBig(big) {
     if (mapbox.classList.contains("big") === big) return;
     mapbox.classList.toggle("big", big);
     sizeBtn.textContent = big ? "지도 작게" : "지도 크게";
     sizeBtn.setAttribute("aria-expanded", big);
     map?.invalidateSize();
-    // 띠 높이에 맞춰 멀리 줌된 상태라, 키울 때 동선 전체가 크게 보이도록 다시 맞춤
+    // 키울 때는 행차 전체가 보이도록 다시 맞춤
     if (big) map?.fitBounds(STOPS.map((s) => s.pos), { padding: [16, 16] });
   }
   sizeBtn.addEventListener("click", () => setBig(!mapbox.classList.contains("big")));
 
   // 현위치: 버튼을 눌렀을 때만 권한을 묻고, 위치는 이 브라우저 밖으로 보내지 않음
-  const locmsg = document.getElementById("locmsg");
   const palace = window.L && L.latLngBounds(STOPS.map((s) => s.pos)).pad(0.5);
   let me = null, acc = null, watching = false;
   document.getElementById("locate").addEventListener("click", () => {
     if (me) return map.panTo(me.getLatLng());
     if (!navigator.geolocation || !isSecureContext) {
-      locmsg.textContent = "지금 연 화면에서는 내 위치를 볼 수 없어요. 지도의 번호를 따라 걸어 주세요.";
+      locmsg.textContent = "지금 여신 화면에서는 위치를 볼 수 없사옵니다. 지도의 번호를 따라 걸어 주시옵소서.";
       return;
     }
     if (watching) return;
     watching = true;
-    locmsg.textContent = "위치를 찾는 중…";
+    locmsg.textContent = "위치를 찾는 중이옵니다…";
     navigator.geolocation.watchPosition((p) => {
       const ll = [p.coords.latitude, p.coords.longitude];
       const first = !me;
       if (first) {
-        acc = L.circle(ll, { radius: p.coords.accuracy, stroke: false, fillColor: "#1d5e57", fillOpacity: 0.12, interactive: false }).addTo(map);
+        acc = L.circle(ll, { radius: p.coords.accuracy, stroke: false, fillColor: "#8e2a1f", fillOpacity: 0.12, interactive: false }).addTo(map);
         me = L.marker(ll, { title: "내 위치", keyboard: false, zIndexOffset: 1000,
           icon: L.divIcon({ className: "me", html: "<span><b>나</b></span>", iconSize: [30, 30], iconAnchor: [15, 38] }) }).addTo(map);
       } else {
@@ -532,14 +501,14 @@
       }
       const inside = palace.contains(ll);
       locmsg.textContent = inside
-        ? `주황색 '나' 핀이 내 위치예요. (오차 약 ${Math.round(p.coords.accuracy)}m)`
-        : "지금은 경복궁 밖에 있어요. 버튼을 다시 누르면 내 위치로 이동해요.";
+        ? `주칠색 '나' 핀이 전하의 자리이옵니다. (오차 약 ${Math.round(p.coords.accuracy)}m)`
+        : "지금은 경복궁 밖에 계시옵니다. 버튼을 다시 누르시면 그 자리로 옮기옵니다.";
       if (first && inside) map.panTo(ll);
     }, (e) => {
       watching = false;
       locmsg.textContent = e.code === 1
-        ? "위치 권한이 꺼져 있어요. 브라우저 설정에서 허용해 주세요."
-        : "위치를 가져오지 못했어요. 잠시 후 다시 눌러 주세요.";
+        ? "위치 권한이 꺼져 있사옵니다. 브라우저 설정에서 허락해 주시옵소서."
+        : "위치를 가져오지 못하였사옵니다. 잠시 뒤 다시 눌러 주시옵소서.";
     }, { enableHighAccuracy: true });
   });
 
@@ -547,7 +516,6 @@
     items.forEach((d, i) => {
       const seen = state.seen.includes(i);
       d.classList.toggle("seen", seen);
-      d.querySelector(".num").textContent = seen ? "✓" : i + 1;
       d.querySelector(".mark").setAttribute("aria-pressed", seen);
     });
     document.getElementById("count").textContent = state.seen.length;
@@ -556,7 +524,7 @@
     pins.forEach((p, i) => p.setIcon(pinIcon(i)));
   }
 
-  // 위에 붙은 지도에 가리지 않도록 요소를 지도 바로 아래로 스크롤
+  // 위에 붙은 행차 띠에 가리지 않도록 요소를 띠 바로 아래로 스크롤
   function scrollBelowMap(el, behavior = "smooth") {
     const gap = el.getBoundingClientRect().top - document.getElementById("stick").getBoundingClientRect().bottom - 8;
     document.querySelector("main").scrollBy({ top: gap, behavior });
@@ -564,20 +532,17 @@
 
   function openStop(i) {
     items[i].open = true;
-    setBig(false); // 카드를 읽을 땐 지도를 줄여서 '다음' 버튼까지 보이게
+    setBig(false);
     scrollBelowMap(items[i]);
   }
 
   items.forEach((d, i) => d.addEventListener("toggle", () => {
-    paint(); // 펼친 카드의 지도 핀 강조
+    paint(); // 펼친 전각의 지도 핀 강조
     if (!d.open) return;
     items.forEach((o) => { if (o !== d) o.open = false; }); // 한 번에 하나만 펼침
     state.open = i;
     save();
-    // 지도를 키운 채 목록에서 카드를 열면, 지도를 줄이고 카드를 지도 바로 아래로
-    if (mapbox.classList.contains("big")) { setBig(false); scrollBelowMap(d); }
-    // 핀이 이미 보이면 지도를 움직이지 않음
-    if (fitted && !map.getBounds().contains(STOPS[i].pos)) map.panTo(STOPS[i].pos);
+    dockMap(i);
   }));
 
   list.addEventListener("click", (e) => {
@@ -586,7 +551,7 @@
     if (e.target.closest(".next")) {
       if (!state.seen.includes(i)) state.seen.push(i);
       d.open = false;
-      paint(); // 본 카드가 줄어든 뒤에 스크롤 위치를 재야 다음 카드가 지도에 가리지 않음
+      paint(); // 본 전각이 줄어든 뒤에 스크롤 위치를 재야 다음 현판이 띠에 가리지 않음
       if (i + 1 < STOPS.length) openStop(i + 1);
       else scrollBelowMap(document.getElementById("done"));
       save();
@@ -599,7 +564,7 @@
       const name = STOPS[i].name;
       document.getElementById("ctx-name").textContent = name;
       document.getElementById("ctx").hidden = false;
-      setChips([`${name}에 얽힌 이야기 해줘`, `${name}에서 꼭 볼 것은?`, `${name}에 숨은 재미있는 사실은?`]);
+      setChips([`${name}에 얽힌 이야기를 들려다오`, `${name}에서 꼭 볼 것은 무엇이냐?`, `${name}의 숨은 이야기를 아뢰어라`]);
       location.hash = "#chat";
     }
   });
@@ -637,13 +602,9 @@
     document.body.classList.toggle("on-login", id === "login");
     document.querySelectorAll("nav a").forEach((a) => (a.hash === "#" + id ? a.setAttribute("aria-current", "page") : a.removeAttribute("aria-current")));
     window.scrollTo(0, 0);
-    // 숨겨진 상태에선 지도 크기를 잴 수 없어서, 동선 탭이 보일 때 맞춤
-    if (id === "route" && map) {
-      map.invalidateSize();
-      // 낮은 띠에 동선 전체를 넣으면 너무 멀어져서, 보던 곳 주변을 보여 줌(전체는 '지도 크게')
-      if (!fitted) { map.setView(STOPS[state.open].pos, 17); fitted = true; }
-    }
-    // 해설사·관람 정보에서 돌아오면 보던 카드로 바로 이동
+    // 숨겨진 상태에선 지도 크기를 잴 수 없어서, 동선 탭이 보일 때 다시 잼
+    if (id === "route") map?.invalidateSize();
+    // 해설사·관람 정보에서 돌아오면 보던 전각으로 바로 이동
     const open = id === "route" && items.find((d) => d.open);
     if (open) scrollBelowMap(open, "instant");
   }
@@ -654,34 +615,34 @@
   // shortcut: 실제 인증이 없어 안내만 띄움. 카카오·네이버·구글 앱 키와 서버 인증을 붙일 때 교체
   document.querySelectorAll(".sns").forEach((b) => b.addEventListener("click", () => {
     document.getElementById("login-msg").textContent =
-      `${b.dataset.sns} 로그인은 아직 준비 중이에요. 지금은 '로그인 없이 둘러보기'로 모든 기능을 쓸 수 있어요.`;
+      `${b.dataset.sns} 로그인은 아직 준비 중이옵니다. 지금은 '로그인 없이 입궐하기'로 모든 기능을 쓰실 수 있사옵니다.`;
   }));
   addEventListener("hashchange", showTab);
 
-  // 신하는 한 명만 그려 두고, 관복 색만 바꿔 둘 더 복제
-  const crew = document.querySelector("#splash .crew");
-  ["#3b5ba8", "#7a3d8c"].forEach((c) => {
-    const n = crew.querySelector(".sinha").cloneNode(true);
-    n.style.color = c;
-    crew.append(n);
-  });
-
-  // 스플래시는 신하들이 다 지나간 뒤(3.1초) 또는 화면을 누르면 사라지고, 화면을 가리지 않도록 아예 제거
+  // 스플래시는 행렬이 다 지나간 뒤(4.3초) 또는 화면을 누르면 사라지고, 화면을 가리지 않도록 아예 제거
   const splash = document.getElementById("splash");
   let splashDone = false;
   function endSplash() {
     if (splashDone) return;
     splashDone = true;
-    // 다시 열었을 때도 보던 카드에서 시작. 브라우저가 주소의 #route 위치로 스크롤을 되돌린 뒤라야 해서 여기서 함
+    // 다시 열었을 때도 보던 전각에서 시작. 브라우저가 주소의 #route 위치로 스크롤을 되돌린 뒤라야 해서 여기서 함
     if (!document.getElementById("route").hidden) scrollBelowMap(items[state.open], "instant");
     splash.classList.add("out");
     setTimeout(() => splash.remove(), 450);
   }
   splash.addEventListener("click", endSplash);
-  setTimeout(endSplash, matchMedia("(prefers-reduced-motion: reduce)").matches ? 1200 : 3100);
+  // 화면 캡처·점검용: 주소에 ?nosplash 가 있으면 스플래시 없이 바로 시작
+  if (new URLSearchParams(location.search).has("nosplash")) setTimeout(endSplash);
+  setTimeout(endSplash, matchMedia("(prefers-reduced-motion: reduce)").matches ? 1200 : 4300);
   showTab();
   paint();
   items[state.open].open = true;
+
+  // 캐릭터 이미지를 못 불러오면(신호 약함 등) 깨진 그림 대신 아예 숨김
+  document.querySelectorAll("img").forEach((img) => {
+    const hide = () => (img.hidden = true);
+    if (img.complete && !img.naturalWidth) hide(); else img.addEventListener("error", hide);
+  });
 
   // 해설사(챗봇)
   const log = document.getElementById("log");
@@ -713,23 +674,24 @@
     }));
     chips.hidden = false;
   }
-  setChips(["경복궁은 언제 지어졌어?", "1시간이면 어디를 봐야 해?", "근정전은 뭐 하던 곳이야?"]);
+  setChips(["경복궁은 언제 지었느냐?", "한 시간이면 어디를 보면 좋겠느냐?", "근정전은 무엇 하던 곳이냐?"]);
 
   async function send(message, retry = false) {
     if (busy) return;
     busy = sendBtn.disabled = true;
     chips.hidden = true;
     if (!retry) add(message, "user");
-    const wait = add("해설사가 답을 찾고 있어요…", "bot pending");
+    const wait = add("해설사가 답을 찾고 있사옵니다…", "bot pending");
     try {
       const r = await fetch("/api/chat", {
         method: "POST",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify({ message, previousId }),
+        // 전각 카드에서 넘어왔으면 어느 전각 이야기인지 함께 보냄(화면의 '…에 대해 하문하시는 중'과 맞춤)
+        body: JSON.stringify({ message: ctxStop != null && !message.includes(STOPS[ctxStop].name) ? `[${STOPS[ctxStop].name}에 대한 물음] ${message}` : message, previousId }),
         signal: AbortSignal.timeout(30000), // 현장 데이터가 약해도 '찾는 중'에 갇히지 않게
       });
       const data = await r.json().catch(() => ({}));
-      if (!r.ok) throw new Error(data.error || "지금은 대답할 수 없어요.");
+      if (!r.ok) throw new Error(data.error || "지금은 아뢸 수 없사옵니다.");
       previousId = data.id;
       wait.remove();
       add(data.text, "bot");
@@ -737,17 +699,17 @@
       wait.remove();
       // 서버가 준 안내만 보여 주고, 네트워크 오류 원문(영어)은 숨김
       const box = add(err.name === "Error" ? err.message
-        : err.name === "TimeoutError" ? "답이 너무 늦어지고 있어요. 신호가 약할 수 있으니 잠시 후 다시 보내 주세요."
-        : "연결에 실패했어요. 인터넷을 확인해 주세요.", "err");
+        : err.name === "TimeoutError" ? "답이 너무 늦어지고 있사옵니다. 신호가 약할 수 있으니 잠시 뒤 다시 하문해 주시옵소서."
+        : "연결이 끊겼사옵니다. 인터넷을 확인해 주시옵소서.", "err");
       const again = document.createElement("button");
-      again.textContent = "다시 보내기";
+      again.textContent = "다시 하문하기";
       again.onclick = () => { box.remove(); send(message, true); };
       box.append(again);
-      // 해설사가 안 될 때도 묻던 곳의 설명은 카드에서 바로 볼 수 있게
+      // 해설사가 안 될 때도 묻던 곳의 설명은 현판 아래에서 바로 볼 수 있게
       if (ctxStop != null) {
         const back = document.createElement("a");
         back.href = "#route";
-        back.textContent = `카드에서 ${STOPS[ctxStop].name} 설명 보기`;
+        back.textContent = `${STOPS[ctxStop].name} 설명 보러 가기`;
         back.onclick = () => items.forEach((d, k) => (d.open = k === ctxStop));
         box.append(back);
       }

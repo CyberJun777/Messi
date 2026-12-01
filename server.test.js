@@ -1,6 +1,13 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { validate } from "./server.js";
+import { validate, IMAGE_PATH } from "./server.js";
+
+test("IMAGE_PATH allows plain webp names and blocks escapes", () => {
+  assert.ok(IMAGE_PATH.test("/images/king.webp"));
+  assert.ok(!IMAGE_PATH.test("/images/../server.js"));
+  assert.ok(!IMAGE_PATH.test("/images/..%2F.env.webp"));
+  assert.ok(!IMAGE_PATH.test("/images/king.webp?x=1"));
+});
 
 test("validate accepts a normal message", () => {
   assert.equal(validate({ message: "근정전이 뭐야?" }), null);

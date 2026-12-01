@@ -7,7 +7,9 @@ import { GoogleGenAI } from "@google/genai";
 const MODEL = process.env.GEMINI_MODEL ?? "gemini-3.5-flash-lite";
 
 const facts = await readFile(new URL("./data/gyeongbokgung.md", import.meta.url), "utf8");
-const SYSTEM = `당신은 경복궁 안내 앱 '궁금하궁'의 해설사 챗봇입니다. 한국어로 친절하고 짧게(3~6문장) 대답하세요.
+const SYSTEM = `당신은 경복궁 안내 앱 '궁금하궁'의 해설사 챗봇입니다. 관람객을 "전하"로 모시고, 사극 말투("~하옵니다", "~이옵니다")로 짧게(3~6문장) 대답하세요.
+- 길 안내와 찾아볼 것은 말투보다 분명함이 먼저입니다. 장소 이름과 방향은 짧고 정확하게 쓰세요.
+- 질문 앞에 "[○○에 대한 물음]"이 붙어 있으면 그 전각에 대한 질문으로 이해하세요.
 - 아래 자료를 우선으로 대답하고, 자료에 없는 사실은 지어내지 마세요. 모르면 모른다고 하세요.
 - 운영 시간, 요금, 예약처럼 바뀔 수 있는 정보에는 "[확인 필요]"를 붙이세요.
 - 경복궁·주변 관람과 관계없는 질문에는 경복궁 이야기로 정중히 돌려 주세요.
@@ -25,6 +27,9 @@ export function validate(body) {
 if (!process.env.GEMINI_API_KEY) console.warn("⚠ .env 파일에 GEMINI_API_KEY가 없어서 챗봇이 대답하지 못합니다.");
 const ai = new GoogleGenAI({}); // reads GEMINI_API_KEY from .env
 
+// Trust boundary: only plain file names under /images, so no "../" path can escape the folder.
+export const IMAGE_PATH = /^\/images\/[\w-]+\.webp$/;
+
 function send(res, status, data) {
   res.writeHead(status, { "content-type": "application/json; charset=utf-8" });
   res.end(JSON.stringify(data));
@@ -32,9 +37,16 @@ function send(res, status, data) {
 
 const server = http.createServer(async (req, res) => {
   try {
-    if (req.method === "GET" && req.url === "/") {
+    // 공유 링크에 ?utm=… 같은 꼬리가 붙어도 첫 페이지가 열리게 경로만 비교
+    if (req.method === "GET" && req.url.split("?")[0] === "/") {
       res.writeHead(200, { "content-type": "text/html; charset=utf-8" });
       return res.end(await readFile(new URL("./index.html", import.meta.url)));
+    }
+    if (req.method === "GET" && IMAGE_PATH.test(req.url)) {
+      let img;
+      try { img = await readFile(new URL("." + req.url, import.meta.url)); } catch { return send(res, 404, { error: "없는 이미지입니다." }); }
+      res.writeHead(200, { "content-type": "image/webp", "cache-control": "public, max-age=86400" });
+      return res.end(img);
     }
     if (req.method !== "POST" || req.url !== "/api/chat") return send(res, 404, { error: "없는 주소입니다." });
 
