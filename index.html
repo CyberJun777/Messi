@@ -106,6 +106,10 @@
     details[open] .num { background: var(--blue); color: #fff; }
     .seen .num { background: #e3f6ee; color: var(--ok); }
     .seen summary b { color: var(--muted); }
+    /* 이미 본 곳은 이름만 한 줄로 (누르면 다시 펼쳐짐, 터치 높이 44px 유지) */
+    .seen:not([open]) summary { padding-block: 7px; min-height: 44px; }
+    .seen:not([open]) summary small { display: none; }
+    .seen:not([open]) .num { width: 26px; height: 26px; }
     summary b { display: block; color: var(--navy); }
     summary small { color: var(--muted); }
     .body { padding: 0 14px 14px 56px; }
@@ -336,6 +340,10 @@
   // 브라우저 저장소가 막혀 있어도(사생활 보호 모드) 화면은 동작해야 함
   let state = { seen: [], open: 0 };
   try { state = { ...state, ...JSON.parse(localStorage.getItem("gbg-route")) }; } catch {}
+  // 저장값이 깨졌거나 장소 수가 바뀌어 범위를 벗어나도 화면이 멈추지 않게 정리
+  const valid = (i) => Number.isInteger(i) && i >= 0 && i < STOPS.length;
+  state.seen = Array.isArray(state.seen) ? [...new Set(state.seen.filter(valid))] : [];
+  if (!valid(state.open)) state.open = 0;
   const save = () => { try { localStorage.setItem("gbg-route", JSON.stringify(state)); } catch {} };
 
   // 지도: Leaflet을 못 불러오면(오프라인 등) 지도만 숨기고 목록은 그대로 동작
@@ -420,9 +428,9 @@
   }
 
   // 위에 붙은 지도에 가리지 않도록 요소를 지도 바로 아래로 스크롤
-  function scrollBelowMap(el) {
+  function scrollBelowMap(el, behavior = "smooth") {
     const gap = el.getBoundingClientRect().top - document.getElementById("stick").getBoundingClientRect().bottom - 8;
-    document.querySelector("main").scrollBy({ top: gap, behavior: "smooth" });
+    document.querySelector("main").scrollBy({ top: gap, behavior });
   }
 
   function openStop(i) {
@@ -482,6 +490,9 @@
       map.invalidateSize();
       if (!fitted) { map.fitBounds(STOPS.map((s) => s.pos), { padding: [16, 16] }); fitted = true; }
     }
+    // 해설사·관람 정보에서 돌아오면 보던 카드로 바로 이동
+    const open = id === "route" && items.find((d) => d.open);
+    if (open) scrollBelowMap(open, "instant");
   }
   document.getElementById("guest").addEventListener("click", () => {
     try { localStorage.setItem("gbg-entered", "1"); } catch {}
@@ -496,13 +507,15 @@
 
   // 스플래시는 블롭과 로고가 다 나타난 뒤(1.6초) 사라지고, 화면을 가리지 않도록 아예 제거
   setTimeout(() => {
+    // 다시 열었을 때도 보던 카드에서 시작. 브라우저가 주소의 #route 위치로 스크롤을 되돌린 뒤라야 해서 여기서 함
+    if (!document.getElementById("route").hidden) scrollBelowMap(items[state.open], "instant");
     const s = document.getElementById("splash");
     s.classList.add("out");
     setTimeout(() => s.remove(), 450);
   }, 1600);
   showTab();
   paint();
-  items[Math.min(state.open, STOPS.length - 1)].open = true;
+  items[state.open].open = true;
 
   // 해설사(챗봇)
   const log = document.getElementById("log");
