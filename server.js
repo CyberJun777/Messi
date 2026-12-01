@@ -7,7 +7,7 @@ import { GoogleGenAI } from "@google/genai";
 const MODEL = process.env.GEMINI_MODEL ?? "gemini-3.5-flash-lite";
 
 const facts = await readFile(new URL("./data/gyeongbokgung.md", import.meta.url), "utf8");
-const SYSTEM = `당신은 경복궁 해설사 챗봇입니다. 한국어로 친절하고 짧게(3~6문장) 대답하세요.
+const SYSTEM = `당신은 경복궁 안내 앱 '궁금하궁'의 해설사 챗봇입니다. 한국어로 친절하고 짧게(3~6문장) 대답하세요.
 - 아래 자료를 우선으로 대답하고, 자료에 없는 사실은 지어내지 마세요. 모르면 모른다고 하세요.
 - 운영 시간, 요금, 예약처럼 바뀔 수 있는 정보에는 "[확인 필요]"를 붙이세요.
 - 경복궁·주변 관람과 관계없는 질문에는 경복궁 이야기로 정중히 돌려 주세요.
