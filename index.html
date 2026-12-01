@@ -3,14 +3,10 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-<<<<<<< HEAD
   <title>궁금하궁 · 경복궁 안내</title>
-=======
-  <title>경복궁 해설사</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gowun+Batang:wght@700&family=Noto+Sans+KR:wght@400;600;700&display=swap">
->>>>>>> refs/heads/claude/gbg-palace-9a9133
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
   <style>
@@ -58,14 +54,13 @@
     #splash.out { opacity: 0; pointer-events: none; }
     .motif { position: absolute; inset: 0; width: 100%; height: 100%; color: var(--navy); pointer-events: none; }
     #splash .motif { animation: sp-fade .9s .15s both; }
-<<<<<<< HEAD
-    /* 남색 블롭: 스플래시에선 모양을 바꾸며 자라나고, 로그인에선 같은 블롭이 천천히 숨 쉼 */
-    .blob { position: relative; width: 264px; height: 236px; display: grid; place-items: center; background: var(--navy); color: #fff;
-            border-radius: 42% 58% 63% 37% / 41% 44% 56% 59%; animation: sp-morph 3.2s ease-in-out infinite; }
-    #splash .blob { animation: sp-grow .8s cubic-bezier(.16, 1, .3, 1) both, sp-morph 3.2s ease-in-out infinite, sp-jiggle .45s 1.4s ease-in-out; }
+    /* 광화문 홍예(아치문) 모양의 석간주 판, 안쪽에 황색 단청 테두리. 스플래시에선 아래에서 솟아오름 */
+    .blob { position: relative; width: 236px; height: 236px; display: grid; place-items: center; padding-top: 24px; background: var(--dan); color: #fff;
+            border-radius: 118px 118px 6px 6px; box-shadow: inset 0 0 0 9px var(--dan), inset 0 0 0 11px var(--gold), 0 12px 28px -12px rgba(90, 30, 18, .45); }
+    #splash .blob { animation: sp-grow .8s cubic-bezier(.16, 1, .3, 1) both, sp-jiggle .45s 1.4s ease-in-out; transform-origin: 50% 100%; }
     #splash .logo svg { animation: sp-rise .5s .35s cubic-bezier(.16, 1, .3, 1) both; }
     #splash .s { animation: sp-rise .5s .95s cubic-bezier(.16, 1, .3, 1) both; }
-    #splash .t { margin: 8px 0 4px; font-size: 2.1rem; font-weight: 800; letter-spacing: -.02em; }
+    #splash .t { margin: 8px 0 4px; font-family: var(--serif); font-size: 2.1rem; font-weight: 700; letter-spacing: -.02em; }
     /* 글자가 하나씩 튀어 오르고, 왕이 지나갈 때 차례로 들썩임 */
     #splash .t span { display: inline-block; animation: sp-pop .45s cubic-bezier(.34, 1.56, .64, 1) both, sp-jolt .5s ease-in-out;
                       animation-delay: .45s, 1.3s; }
@@ -106,34 +101,18 @@
     @keyframes sp-pop { from { transform: scale(0) translateY(16px); opacity: 0; } }
     @keyframes sp-jolt { 25% { transform: translateY(-12px) rotate(-14deg); } 55% { transform: translateY(3px) rotate(9deg); } 80% { transform: rotate(-4deg); } }
     @keyframes sp-jiggle { 30% { transform: rotate(-4deg) scale(1.04); } 65% { transform: rotate(3deg) scale(.98); } }
-    #splash .s { margin: 0; font-size: .85rem; color: #c9d3f5; }
-    @keyframes sp-grow { from { transform: scale(.12) rotate(-25deg); } to { transform: none; } }
-    @keyframes sp-morph { 50% { border-radius: 58% 42% 38% 62% / 55% 38% 62% 45%; } }
+    #splash .s { margin: 0; font-size: .875rem; color: #f6dccb; }
+    @keyframes sp-grow { from { transform: scaleY(.15); opacity: 0; } to { transform: none; } }
     @keyframes sp-rise { from { opacity: 0; transform: translateY(10px); } }
     @keyframes sp-fade { from { opacity: 0; } }
     @media (prefers-reduced-motion: reduce) {
       #splash, #splash *, .blob { animation: none !important; transition: none; }
       #splash .run { display: none; }
     }
-    h1 { margin: 0; font-size: 1.35rem; color: var(--navy); }
-    h2 { margin: 0; font-size: 1.1rem; color: var(--navy); border-left: 4px solid var(--blue); padding-left: 10px; }
-=======
-    /* 광화문 홍예(아치문) 모양의 석간주 판, 안쪽에 황색 단청 테두리. 스플래시에선 아래에서 솟아오름 */
-    .blob { position: relative; width: 236px; height: 236px; display: grid; place-items: center; padding-top: 24px; background: var(--dan); color: #fff;
-            border-radius: 118px 118px 6px 6px; box-shadow: inset 0 0 0 9px var(--dan), inset 0 0 0 11px var(--gold), 0 12px 28px -12px rgba(90, 30, 18, .45); }
-    #splash .blob { animation: sp-grow .8s cubic-bezier(.16, 1, .3, 1) both; transform-origin: 50% 100%; }
-    #splash .logo { animation: sp-rise .5s .5s cubic-bezier(.16, 1, .3, 1) both; }
-    #splash .t { margin: 10px 0 2px; font-family: var(--serif); font-size: 1.625rem; font-weight: 700; }
-    #splash .s { margin: 0; font-size: .875rem; color: #f6dccb; }
-    @keyframes sp-grow { from { transform: scaleY(.15); opacity: 0; } to { transform: none; } }
-    @keyframes sp-rise { from { opacity: 0; transform: translateY(10px); } }
-    @keyframes sp-fade { from { opacity: 0; } }
-    @media (prefers-reduced-motion: reduce) { #splash, #splash *, .blob { animation: none !important; transition: none; } }
     /* 글자 단계: 본문 1rem(Noto Sans KR) · 보조 .875rem · 장소 이름 1.125rem · 화면 제목 1.5rem · 앱 이름 1.25rem(제목은 고운바탕) */
     h1, h2, h3, summary b { font-family: var(--serif); font-weight: 700; text-wrap: balance; }
     h1 { margin: 0; font-size: 1.25rem; color: var(--dan); letter-spacing: .02em; }
     h2 { margin: 0; font-size: 1.5rem; line-height: 1.3; color: var(--navy); }
->>>>>>> refs/heads/claude/gbg-palace-9a9133
     main { flex: 1; overflow-y: auto; padding: 12px 16px 16px; }
     [hidden] { display: none !important; }
     button { font: inherit; cursor: pointer; border-radius: 10px; padding: 10px 14px; }
