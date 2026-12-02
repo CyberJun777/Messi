@@ -1,6 +1,14 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { validate, IMAGE_PATH } from "./server.js";
+import { validate, allow, IMAGE_PATH } from "./server.js";
+
+test("allow caps each visitor at 8 chat calls a minute", () => {
+  const t = Date.parse("2026-12-02T10:00:00Z");
+  for (let i = 0; i < 8; i++) assert.equal(allow("1.1.1.1", t + i), null);
+  assert.equal(allow("1.1.1.1", t + 9), "minute");
+  assert.equal(allow("2.2.2.2", t + 9), null); // 다른 사람은 막히지 않음
+  assert.equal(allow("1.1.1.1", t + 61_000), null); // 1분 뒤 풀림
+});
 
 test("IMAGE_PATH allows plain webp names and blocks escapes", () => {
   assert.ok(IMAGE_PATH.test("/images/king.webp"));

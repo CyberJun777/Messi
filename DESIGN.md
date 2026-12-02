@@ -64,7 +64,11 @@ typography:
     fontWeight: 400
 rounded:
   none: "0px"
-  sm: "2px"
+  btn: "12px"
+  box: "14px"
+  bubble: "18px"
+  tabbar: "22px"
+  pill: "999px"
 spacing:
   xs: "6px"
   sm: "8px"
@@ -75,7 +79,7 @@ components:
   button-primary:
     backgroundColor: "{colors.dan}"
     textColor: "#ffffff"
-    rounded: "{rounded.sm}"
+    rounded: "{rounded.btn}"
     padding: "10px 16px"
     height: "44px"
   button-primary-active:
@@ -83,13 +87,13 @@ components:
   button-next:
     backgroundColor: "{colors.dan}"
     textColor: "#ffffff"
-    rounded: "{rounded.sm}"
+    rounded: "{rounded.btn}"
     height: "52px"
     width: "100%"
   button-secondary:
     backgroundColor: "{colors.pane}"
     textColor: "{colors.ink}"
-    rounded: "{rounded.sm}"
+    rounded: "{rounded.btn}"
     padding: "10px 16px"
     height: "44px"
   button-toggle-on:
@@ -99,13 +103,13 @@ components:
     backgroundColor: "{colors.pane}"
     textColor: "{colors.ink}"
     typography: "{typography.label}"
-    rounded: "{rounded.sm}"
+    rounded: "{rounded.pill}"
     padding: "6px 12px"
-    height: "40px"
+    height: "44px"
   input:
     backgroundColor: "#ffffff"
     textColor: "{colors.ink}"
-    rounded: "{rounded.sm}"
+    rounded: "{rounded.btn}"
     padding: "10px 12px"
     height: "48px"
   plaque:
@@ -133,12 +137,12 @@ components:
   message-user:
     backgroundColor: "{colors.ink}"
     textColor: "{colors.pane}"
-    rounded: "{rounded.none}"
+    rounded: "{rounded.bubble}"
     padding: "10px 14px"
   message-bot:
-    backgroundColor: "{colors.pane}"
+    backgroundColor: "#ffffff"
     textColor: "{colors.ink}"
-    rounded: "{rounded.none}"
+    rounded: "{rounded.bubble}"
     padding: "10px 14px"
 ---
 
@@ -150,7 +154,7 @@ components:
 
 The app is a palace courtyard at midday. A cool plaster wall is the ground; on it hangs one black-lacquer plaque, framed in dark wood with a hairline of gold, naming the hall you stand in. Everything else is either a ledger line on the wall or a dark subtitle band, the way a historical drama captions its scenes. There is one framed object per screen, and it is always the plaque.
 
-Density is low and the layout is a single 640px column built for one thumb, outdoors. Lists are ruled ledgers, not card stacks. Status reads by shape (bare numeral, filled ink square, numeral inside the plaque), never by color alone. The whole app speaks in one brush calligraphy face, 조선궁서체, at a single normal weight, by explicit user request.
+Density is low and the layout is a single 640px column built for one thumb, outdoors. Lists are ruled ledgers, not card stacks. Status reads by shape (bare numeral, filled ink square, numeral inside the plaque), never by color alone. The identity speaks in one brush calligraphy face, 조선궁서체, at a single normal weight; informational text after entry uses Pretendard (see The Brush-Is-Identity Rule).
 
 Four 3D clay-style characters (왕, 궁녀, 신하, 강아지; `images/*.webp`) are brand assets, not decoration: they run as a procession across the splash, the king stands on the login screen, and the 신하 heads the 해설사 chat as the guide. Rejected by the user: decorative pattern backgrounds, blob or arch logos, the cream-plus-red palette, rounded thick cards and buttons.
 
@@ -158,7 +162,7 @@ Four 3D clay-style characters (왕, 궁녀, 신하, 강아지; `images/*.webp`) 
 - One lacquer plaque per screen, hung with a swing-down motion; nothing else gets a frame.
 - Subtitle bands (먹색 on 한지빛) carry instructions, confirmations, toasts, and key notices.
 - Ruled ledgers (1px lines) instead of cards.
-- Square geometry; buttons and inputs soften only to 2px.
+- Square identity, modern chrome: the plaque and subtitle bands keep right angles; buttons, boxes, the map, chat bubbles and the floating tab bar are rounded and softly lifted (see The Square-Core, Soft-Chrome Rule).
 - One brush face for everything; hierarchy comes from size, not weight.
 - Vermilion means "press this" or "go here".
 
@@ -223,28 +227,32 @@ Spacing steps are 6, 8, 12, 16, and 24px, with 10 and 14px used inside bands and
 
 ## Elevation & Depth
 
-Flat. Depth comes from tone (plaster, pale plaster, smoke band, lacquer) and from rules, not shadows. The plaque is the only lifted object.
+Two layers. The identity layer (plaque, subtitle bands, ledger rows) is flat and reads by tone; only the plaque hangs. The chrome layer (buttons, story box, map, legend, toast, done panel, chat bubbles, tab bar, header) floats on soft, low-contrast shadows like a current mobile app.
 
 ### Shadow Vocabulary
+- **Lift** (`--lift: 0 1px 2px rgba(21,18,15,.06), 0 8px 24px -12px rgba(21,18,15,.28)`): story box, map, legend, map buttons, bot bubbles, key info section.
+- **Lift high** (`--lift-hi`): the floating tab bar, toast, done panel.
+- **Primary glow** (`0 6px 16px -8px rgba(142,42,31,.65)`): a vermilion under-glow on primary buttons.
+- **Glass** (`backdrop-filter: saturate(1.4) blur(14px)` over 78% wall): the header and the tab bar.
 - **Plaque hang** (`box-shadow: inset 0 0 0 3px #15120f, inset 0 0 0 4px #c9a24b, 0 10px 18px -12px rgba(21, 18, 15, .6)`): the inset rings draw the gold hairline inside the wood frame; the soft drop says it hangs off the wall.
 - **Location pin** (`box-shadow: 0 2px 6px rgba(0, 0, 0, .35)`): lifts the my-location marker off the map tiles.
-- **Active tab bar** (`box-shadow: inset 0 4px 0 #8e2a1f`): a 4px vermilion bar on the current tab, used as a rule, not depth.
 
 ### Named Rules
-**The One Hung Object Rule.** Only the plaque casts a shadow on the wall. Lists, bands, and messages sit flat.
+**The One Hung Object Rule.** Within the identity layer only the plaque casts a shadow; bands and ledger rows sit flat. Chrome lifts are soft and never compete with the plaque's hang.
 
 ## Shapes
 
-Right angles. Surfaces, bands, plaques, messages, pins, and the map frame have square corners. Buttons and inputs take a 2px softening that reads as square. Borders are 1px for ledger and control edges, 2px for the header, tab bar, and map pins, and 6px wood for the plaque. The only round forms are the splash dust puffs and the teardrop my-location marker, which points at the real position.
+### Named Rules
+**The Square-Core, Soft-Chrome Rule.** The plaque, its pillars, the subtitle bands, the login plaque and the reward scroll keep right angles: they are the palace. Everything around them is modern chrome: buttons and inputs 12px, boxes and the map 14px, the sticky 다음 button 16px, chat bubbles 18px with a 6px tail corner on the speaker's side, the tab bar 22px, and chips and the progress track as pills. Map pins stay square; the my-location teardrop points at the real position.
 
 ## Components
 
 ### Buttons
-Flat, square, confident; a filled slab or an ink outline, never a pill.
-- **Shape:** near-square (2px), 44px minimum height, 10px 16px padding.
-- **Primary:** vermilion slab with white text. The 다음 행차 variant spans the row at 52px.
+Rounded (12px), confident, pressed with a slight 0.98 scale.
+- **Shape:** 12px radius, 44px minimum height, 10px 16px padding.
+- **Primary:** vermilion with white text and a soft vermilion under-glow. The 다음 행차 variant spans the row and sticks above the tab bar at 16px radius.
 - **Active:** darkens to deep vermilion.
-- **Secondary:** pale plaster with a 1px ink border and ink text.
+- **Secondary:** white with a 1px ledger-line border and ink text.
 - **Toggle on** (aria-pressed): fills with ink, text in pale plaster.
 - **Text link button:** no fill, muted underlined caption text, 12px vertical padding for the target.
 - **Focus:** 3px gold outline, 2px offset, everywhere.
@@ -259,8 +267,8 @@ Flat, square, confident; a filled slab or an ink outline, never a pill.
 - **Focus:** the global 3px gold outline; caret in vermilion.
 
 ### Navigation
-- **Header bar:** 44px, the service name in headline brush type, an ink caption link on the right, 2px ink rule below.
-- **Tab bar:** three equal tabs, 56px, pale plaster ground, 2px ink rule above. Inactive tabs in weathered ink; the current tab is ink with a 4px vermilion bar along its top edge.
+- **Header bar:** 44px glass (blurred translucent plaster), the service name in headline brush type, a 1px ledger hairline below.
+- **Tab bar:** a floating glass pill (22px radius, 12px side inset, 10px above the safe area, lift-high shadow) holding three equal 52px tabs. Inactive tabs in weathered ink; the current tab is vermilion text on a 10% vermilion pill.
 
 ### Plaque (signature)
 The lacquer board that names the current hall. Lacquer face, 6px wood-frame border, an inset gold hairline, gold hanja at the hanja size, the Korean name and number below in hanji and gold. A pair of 12px vermilion pillars, 18px tall and inset 12% from each side, stands beneath it. On entry it swings down from its top edge (`hang`: translateY(-120%) rotate(-8deg) to rotate(3deg) to rest, 0.6s on the route, 0.9s on the splash, `cubic-bezier(.2, 1.4, .4, 1)`). The splash and login reuse it for the service name.
@@ -272,7 +280,7 @@ A smoke-band strip with hanji text, centered and balanced, with the thing to fin
 Remaining stops as 1px-ruled rows, no boxes. The number cell shows state by shape: a bare ink numeral (ahead), a filled ink square with a pale numeral (seen, with the name dimmed to muted), or the gold numeral inside the open plaque (current). Map pins repeat the grammar: dashed ink square, solid ink square, gold-bordered lacquer square.
 
 ### Chat Messages
-Square blocks, max 86% wide. The user's message is solid ink on the right; the guide's is pale plaster with a 1px ledger border on the left. Errors use the error wash, deep vermilion text, and an outlined retry button. The 신하 character (66px) stands at the head of the chat beside the title.
+Rounded bubbles (18px, the speaker's lower corner at 6px), max 86% wide. The user's message is solid ink on the right; the guide's is white with a soft lift on the left. Errors use the error wash, deep vermilion text, and an outlined retry button. The 신하 character (66px) stands at the head of the chat beside the title.
 
 ### Character Procession (signature)
 The four character images run left to right across the splash, bobbing, with dust puffs and smoke-band speech tags, then flip and run back above the plaque. Removed entirely under reduced motion.
@@ -284,16 +292,16 @@ The four character images run left to right across the splash, bobbing, with dus
 - **Do** put instructions and confirmations in a smoke subtitle band with hanji text and the key word in gold.
 - **Do** divide lists with 1px ledger lines and show state by shape (bare numeral, filled ink square, plaque).
 - **Do** keep vermilion for buttons, links, the active tab, route arrows, and the location pin; use gold for progress.
-- **Do** set every string in 조선궁서체 at weight 400 and build hierarchy with size; keep 조선굴림체 to the login actions.
+- **Do** set identity text (plaques, headings, the subtitle band, splash and login) in 조선궁서체 at weight 400, and informational text after entry in Pretendard; keep 조선굴림체 to the login actions.
 - **Do** use the four characters as the cast: procession on the splash, king on login, 신하 as the chat guide.
 - **Do** keep tap targets at 44px or more (40px for compact map and chip controls) and the main action near the bottom.
 - **Do** honor reduced motion by stopping all animation and hiding the procession.
 
 ### Don't:
-- **Don't** use rounded cards, pills, or thick rounded buttons; corners are square, at most 2px.
+- **Don't** round the plaque, pillars, subtitle bands or reward scroll; rounding belongs to the chrome around them.
 - **Don't** return to a cream ground with red; the ground is cool plaster.
 - **Don't** add decorative pattern backgrounds, blob shapes, or arch logos.
 - **Don't** stack the map and a card list at equal weight; the plaque leads and the map folds beneath it.
-- **Don't** give any surface but the plaque a wood frame or drop shadow (the map's location pin is the one exception).
+- **Don't** give any surface but the plaque a wood frame or a hard drop shadow; chrome lifts stay soft and low-contrast.
 - **Don't** use vermilion for progress, status, or decoration beyond the plaque's pillars.
 - **Don't** rely on bold for emphasis; the brush face has one weight and synthesis is off.
