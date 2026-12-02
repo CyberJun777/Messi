@@ -15,6 +15,8 @@
        주칠(--dan)은 누를 수 있는 것에만 쓴다. 모서리는 직각. */
     /* 앱 전체 글꼴: 조선궁서체(조선일보 전용서체, 무료 배포본을 그대로 씀). 굵기는 보통 하나뿐 */
     @font-face { font-family: "JoseonPalace"; src: url("https://cdn.jsdelivr.net/gh/projectnoonnu/noonfonts_20-04@1.0/ChosunGs.woff") format("woff"); font-weight: normal; font-display: swap; }
+    /* 입궐 뒤 정보 글: Pretendard. 궁서체는 현판·제목·자막·스플래시·로그인에만 남김 */
+    @import url("https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css");
     /* 로그인 버튼 영역만: 조선굴림체(같은 조선일보 무료 서체) */
     @font-face { font-family: "JoseonGulim"; src: url("https://cdn.jsdelivr.net/gh/projectnoonnu/noonfonts_20-04@1.0/ChosunGu.woff") format("woff"); font-weight: normal; font-display: swap; }
     :root {
@@ -24,7 +26,7 @@
       --dan: #8e2a1f; --dan-dark: #6f1f16; --band: #2a2420;
       --brush: "JoseonPalace", "Noto Serif KR", serif;
       --hanja: "JoseonPalace", "Noto Serif KR", serif;
-      --sans: "JoseonPalace", "Noto Serif KR", serif;
+      --sans: "Pretendard Variable", Pretendard, -apple-system, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
     }
     /* 굵은 글씨를 브라우저가 억지로 만들지 않게(조선궁서체는 굵기가 하나) */
     html { font-synthesis: none; }
@@ -34,7 +36,7 @@
     [hidden] { display: none !important; }
     body {
       margin: 0; height: 100dvh; display: flex; flex-direction: column;
-      font: 400 1.0625rem/1.65 var(--sans); color: var(--ink); background: var(--wall); /* 궁서체 획이 가늘어 한 단계 키움 */
+      font: 400 1rem/1.65 var(--sans); color: var(--ink); background: var(--wall);
       word-break: keep-all; overflow-wrap: anywhere; /* 한국어 낱말 중간에서 줄이 끊기지 않게 */
       accent-color: var(--dan); caret-color: var(--dan);
     }
@@ -60,6 +62,8 @@
     /* 현판: 옻칠 판, 두 겹 금선, 아래 주칠 기둥 한 쌍 */
     .plaque { position: relative; background: var(--lacquer); color: var(--gold); text-align: center;
               border: 6px solid var(--frame); box-shadow: inset 0 0 0 3px var(--lacquer), inset 0 0 0 4px var(--gold), 0 10px 18px -12px rgba(21, 18, 15, .6); }
+    /* 궁궐 지붕: 용마루, 끝이 들린 기와지붕(처마 곡선), 막새 줄, 그 아래 단청 띠. 현판보다 넓게 얹음 */
+    .sign::before { content: ""; display: block; aspect-ratio: 300 / 96; margin: 0 -10% -1px; background: center / 100% 100% no-repeat url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 300 96'%3E%3Cdefs%3E%3Cpattern id='g' width='9' height='96' patternUnits='userSpaceOnUse'%3E%3Crect width='9' height='96' fill='%234d535b'/%3E%3Crect width='3' height='96' fill='%23383c43'/%3E%3C/pattern%3E%3Cpattern id='d' x='4' width='16' height='96' patternUnits='userSpaceOnUse'%3E%3Ccircle cx='8' cy='80' r='4' fill='%23e0892b'/%3E%3Ccircle cx='8' cy='80' r='1.6' fill='%23f4d27a'/%3E%3C/pattern%3E%3C/defs%3E%3Crect x='42' y='62' width='216' height='34' fill='%232e6b55'/%3E%3Crect x='42' y='62' width='216' height='34' fill='url(%23d)'/%3E%3Crect x='42' y='92' width='216' height='4' fill='%238e2a1f'/%3E%3Cpath d='M2 56C30 52 52 36 66 20H234C248 36 270 52 298 56Q150 88 2 56Z' fill='url(%23g)'/%3E%3Cpath d='M2 56Q150 88 298 56' fill='none' stroke='%236c727a' stroke-width='5'/%3E%3Cpath d='M2 56Q150 88 298 56' fill='none' stroke='%239aa0a7' stroke-width='5' stroke-linecap='round' stroke-dasharray='0 9'/%3E%3Crect x='60' y='11' width='180' height='11' fill='%232b2e33'/%3E%3Cpath d='M52 24L56 4L70 9V24ZM248 24L244 4L230 9V24Z' fill='%232b2e33'/%3E%3C/svg%3E"); }
     .pillars { display: flex; justify-content: space-between; padding: 0 12%; height: 18px; }
     .pillars i { width: 12px; background: var(--dan); }
 
@@ -91,7 +95,7 @@
     #splash .puff:nth-child(2) { bottom: 14px; animation-delay: .13s; }
     #splash .puff:nth-child(3) { bottom: 6px; animation-delay: .26s; }
     #splash .shout { position: absolute; top: -36px; left: 0; padding: 3px 10px; background: var(--band); color: var(--hanji);
-                     font: 700 .875rem var(--sans); white-space: nowrap; animation: sp-shake .12s ease-in-out infinite alternate; }
+                     font: 400 .875rem var(--brush); white-space: nowrap; animation: sp-shake .12s ease-in-out infinite alternate; }
     #splash .shout.b { left: 110px; top: -50px; animation-delay: -.06s; }
     @keyframes hang { 0% { transform: translateY(-120%) rotate(-8deg); } 60% { transform: translateY(0) rotate(3deg); } 100% { transform: none; } }
     @keyframes sp-loop { 0% { transform: translateX(calc(-100% - 170px)); } 48% { transform: translateX(100vw); }
@@ -126,6 +130,7 @@
 
     /* 로그인 (화면과 흐름만, 실제 인증은 아직 없음) */
     body.on-login main { padding: 0; }
+    #splash, #login { font-family: var(--brush); font-size: 1.0625rem; } /* 입궐 전 화면은 궁서체 그대로 */
     #login:not([hidden]) { min-height: 100%; display: flex; flex-direction: column; gap: 28px; padding: 32px 20px 20px; }
     #login .intro { flex: 1; display: grid; align-content: center; gap: 20px; }
     #login .sign { width: min(300px, 82%); margin: 0 auto; }
@@ -174,7 +179,7 @@
     summary .pillars { display: none; }
     .body { padding: 0 0 12px; }
     /* 사극 자막 띠: 가운데 맞춘 한 줄 자막, 찾을 것만 금빛으로 */
-    .find { margin: 0 0 12px; padding: 14px 16px; background: var(--band); color: var(--hanji); text-align: center; font-size: 1.1875rem; line-height: 1.5; text-wrap: balance; }
+    .find { font-family: var(--brush); margin: 0 0 12px; padding: 14px 16px; background: var(--band); color: var(--hanji); text-align: center; font-size: 1.1875rem; line-height: 1.5; text-wrap: balance; }
     .find b { font-weight: 400; color: var(--gold); }
     .body > p { margin: 0 0 12px; }
     .mapslot { margin: 0 0 12px; }
