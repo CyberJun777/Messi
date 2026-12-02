@@ -1,6 +1,23 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { validate, allow, IMAGE_PATH } from "./server.js";
+import { readFileSync } from "node:fs";
+import { validate, allow, IMAGE_PATH, readStops, stopFacts, ownedPrevious, remember } from "./server.js";
+
+test("the guide reads the same ten stops the screen shows", () => {
+  const stops = readStops(readFileSync(new URL("./index.html", import.meta.url), "utf8"));
+  assert.equal(stops.length, 10);
+  assert.ok(stops.every((s) => s.name && s.body && s.find));
+  const text = stopFacts(stops);
+  assert.ok(text.includes("10. 집옥재") && text.includes(stops[9].body));
+});
+
+test("a conversation continues only for the browser that started it", () => {
+  remember("conv-1", "sid-a");
+  assert.equal(ownedPrevious("conv-1", "sid-a"), "conv-1");
+  assert.equal(ownedPrevious("conv-1", "sid-b"), null); // 남의 대화 번호는 새 대화로
+  assert.equal(ownedPrevious("unknown", "sid-a"), null);
+  assert.equal(ownedPrevious(null, "sid-a"), null);
+});
 
 test("allow caps each visitor at 8 chat calls a minute", () => {
   const t = Date.parse("2026-12-02T10:00:00Z");

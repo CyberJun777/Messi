@@ -255,7 +255,7 @@ Rounded (12px), confident, pressed with a slight 0.98 scale.
 - **Secondary:** white with a 1px ledger-line border and ink text.
 - **Toggle on** (aria-pressed): fills with ink, text in pale plaster.
 - **Text link button:** no fill, muted underlined caption text, 12px vertical padding for the target.
-- **Focus:** 3px gold outline, 2px offset, everywhere.
+- **Focus:** 3px outline, 2px offset: vermilion on light grounds (gold fades on plaster), gold inside dark bands, the plaque, the done panel and the toast.
 - **Disabled:** 50% opacity.
 - **Social login:** white with a #c4c0b8 border; Kakao in its own brand yellow. These are third-party brand colors, not system tokens.
 
@@ -264,7 +264,7 @@ Rounded (12px), confident, pressed with a slight 0.98 scale.
 
 ### Inputs / Fields
 - **Style:** white field, 1px ink border, 2px radius, 48px minimum height, 10px 12px padding, 1rem text, muted placeholder.
-- **Focus:** the global 3px gold outline; caret in vermilion.
+- **Focus:** the global 3px vermilion outline; caret in vermilion.
 
 ### Navigation
 - **Header bar:** 44px glass (blurred translucent plaster), the service name in headline brush type, a 1px ledger hairline below.
