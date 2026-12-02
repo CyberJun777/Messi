@@ -19,7 +19,7 @@ ${facts}`;
 // Trust boundary: the browser sends these; keep them small and well-formed.
 export function validate(body) {
   const message = typeof body?.message === "string" ? body.message.trim() : "";
-  if (!message || message.length > 500) return "메시지는 1~500자로 보내 주세요.";
+  if (!message || message.length > 500) return "하문은 한 자에서 오백 자 사이로 적어 주시옵소서.";
   if (body.previousId != null && !/^[\w-]{1,200}$/.test(body.previousId)) return "대화 정보가 올바르지 않습니다.";
   return null;
 }
@@ -53,12 +53,14 @@ const server = http.createServer(async (req, res) => {
     let raw = "";
     for await (const chunk of req) {
       raw += chunk;
-      if (raw.length > 5000) return send(res, 413, { error: "메시지가 너무 깁니다." });
+      if (raw.length > 5000) return send(res, 413, { error: "하문이 너무 길어 받들 수 없사옵니다." });
     }
     let body = null;
     try { body = JSON.parse(raw); } catch {}
     const error = validate(body);
     if (error) return send(res, 400, { error });
+    // 열쇠가 없으면 다시 물어도 소용없으니, 재시도 대신 설명 보기로 안내(클라이언트는 503이면 재시도 버튼을 숨김)
+    if (!process.env.GEMINI_API_KEY) return send(res, 503, { error: "해설사가 오늘은 자리를 비웠사옵니다. 전각 설명은 동선에서 보실 수 있사옵니다." });
 
     const interaction = await ai.interactions.create({
       model: MODEL,
@@ -66,10 +68,10 @@ const server = http.createServer(async (req, res) => {
       system_instruction: SYSTEM, // not carried over by previous_interaction_id, so sent every turn
       ...(body.previousId ? { previous_interaction_id: body.previousId } : {}),
     });
-    send(res, 200, { text: interaction.output_text ?? "대답을 만들지 못했어요. 다시 물어봐 주세요.", id: interaction.id });
+    send(res, 200, { text: interaction.output_text ?? "답을 짓지 못하였사옵니다. 다시 하문해 주시옵소서.", id: interaction.id });
   } catch (e) {
     console.error(e);
-    send(res, 500, { error: "지금은 대답할 수 없어요. 잠시 후 다시 시도해 주세요." });
+    send(res, 500, { error: "해설사가 잠시 답을 올리지 못하였사옵니다. 잠시 뒤 다시 하문해 주시옵소서." });
   }
 });
 

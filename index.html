@@ -4,10 +4,14 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>궁금하궁 · 경복궁 안내</title>
+  <!-- 탭 아이콘: 옻칠 현판에 금빛 '궁' (없으면 브라우저가 /favicon.ico를 찾다 404) -->
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%233a2e22'/%3E%3Crect x='3' y='3' width='26' height='26' fill='%2315120f' stroke='%23c9a24b'/%3E%3Ctext x='16' y='23' font-size='18' text-anchor='middle' fill='%23c9a24b' font-family='serif'%3E%EA%B6%81%3C/text%3E%3C/svg%3E">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <!-- 한자가 조선궁서체에 없을 때만 쓰는 대체 글꼴 -->
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@900&display=swap">
+  <!-- 입궐 뒤 정보 글 글꼴(@import는 스타일 맨 앞이어야 해서 link로 부름) -->
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
   <style>
@@ -16,7 +20,6 @@
     /* 앱 전체 글꼴: 조선궁서체(조선일보 전용서체, 무료 배포본을 그대로 씀). 굵기는 보통 하나뿐 */
     @font-face { font-family: "JoseonPalace"; src: url("https://cdn.jsdelivr.net/gh/projectnoonnu/noonfonts_20-04@1.0/ChosunGs.woff") format("woff"); font-weight: normal; font-display: swap; }
     /* 입궐 뒤 정보 글: Pretendard. 궁서체는 현판·제목·자막·스플래시·로그인에만 남김 */
-    @import url("https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css");
     /* 로그인 버튼 영역만: 조선굴림체(같은 조선일보 무료 서체) */
     @font-face { font-family: "JoseonGulim"; src: url("https://cdn.jsdelivr.net/gh/projectnoonnu/noonfonts_20-04@1.0/ChosunGu.woff") format("woff"); font-weight: normal; font-display: swap; }
     :root {
@@ -78,6 +81,7 @@
     #splash .t span:nth-child(2) { animation-delay: .55s, 1.4s; }
     #splash .t span:nth-child(3) { animation-delay: .65s, 1.5s; }
     #splash .t span:nth-child(4) { animation-delay: .75s, 1.6s; }
+    #splash .skip { position: absolute; left: 0; right: 0; bottom: 28px; margin: 0; font-size: .875rem; color: var(--muted); }
     #splash .s { margin: 14px 0 0; font-size: .9375rem; color: var(--muted); animation: sp-rise .5s .95s cubic-bezier(.16, 1, .3, 1) both; }
     /* 왕이 먼저, 궁녀·신하·강아지가 뒤따라 왼→오로 달려 나갔다가, 좌우를 뒤집어 로고 위로 왼쪽 위까지 되돌아감 */
     #splash .run { position: absolute; left: 0; top: calc(50% + 175px); display: flex; align-items: flex-end; gap: 2px;
@@ -173,6 +177,7 @@
     summary .plaque { display: none; }
     details[open] summary .plaque { display: block; padding: 18px 12px 14px; transform-origin: 50% 0; animation: hang .6s cubic-bezier(.2, 1.4, .4, 1); }
     .plaque .hj { display: block; font: 900 clamp(3.5rem, 16vw, 5rem)/1.1 var(--hanja); letter-spacing: .08em; }
+    .plaque .hj2 { display: block; margin-top: 2px; font: 900 1.375rem/1.2 var(--hanja); letter-spacing: .3em; opacity: .8; } /* 두 건물을 묶은 곳의 둘째 이름 */
     .plaque .ko { display: block; margin-top: 6px; font: 400 1.125rem/1.2 var(--brush); color: var(--hanji); }
     .plaque .ko em { font-style: normal; color: var(--gold); margin-right: 8px; font-family: var(--sans); font-weight: 700; font-size: .9375rem; }
     details[open] summary .pillars { display: flex; }
@@ -188,7 +193,9 @@
     .desc p { margin: 0; line-height: 1.7; }
     .mapslot { margin: 0 0 12px; }
     .actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-    .actions .next { grid-column: 1 / -1; min-height: 52px; font-size: 1.0625rem; }
+    /* 다음 행차: 펼친 전각을 읽는 내내 아래 탭 바로 위에 붙어 엄지가 닿게 */
+    .body > .next { position: sticky; bottom: -16px; /* main 아래 여백을 먹고 탭에 바짝 붙게 */ z-index: 1001; display: block; width: 100%; margin-top: 8px; min-height: 52px; font-size: 1.0625rem;
+                    box-shadow: 0 -8px 0 var(--wall), 0 8px 0 var(--wall); }
     .mark[aria-pressed="true"] { background: var(--ink); color: var(--pane); }
     .done { margin-top: 14px; padding: 16px; background: var(--band); color: var(--hanji); }
     .done p { margin: 0 0 6px; }
@@ -231,6 +238,7 @@
     .mapctl button { min-height: 40px; padding: 6px 12px; font-size: .875rem; }
     #locmsg { margin: 6px 0 0; font-size: .875rem; color: var(--muted); }
     #locmsg:empty { display: none; }
+    .pin { display: grid; place-items: center; }
     .pin span { display: grid; place-items: center; width: 28px; height: 28px; background: var(--pane); color: var(--ink);
                 border: 2px dashed var(--ink); font: 700 12px var(--sans); }
     .pin.seen span { border-style: solid; background: var(--ink); color: var(--pane); }
@@ -249,8 +257,8 @@
     .chat-head h2 { font-size: 1.5rem; padding-bottom: 6px; }
     .chat-head img { flex: none; display: block; height: 66px; width: auto; }
     #login .mascot { display: block; margin: -4px auto 0; height: 130px; width: auto; }
-    .ctx { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-top: 10px; padding: 8px 12px; background: var(--band); color: var(--hanji); font-size: .9375rem; }
-    .ctx a { color: var(--gold); }
+    .ctx { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-top: 10px; padding: 8px 12px; background: var(--band); color: var(--hanji); font-size: .875rem; }
+    .ctx a { flex: none; color: var(--gold); }
     #log { flex: 1; overflow-y: auto; display: flex; flex-direction: column; gap: 10px; padding: 14px 0; }
     .msg { padding: 10px 14px; max-width: 86%; white-space: pre-wrap; overflow-wrap: anywhere; }
     .user { align-self: flex-end; background: var(--ink); color: var(--pane); }
@@ -316,6 +324,7 @@
     </div>
     <p class="s">걷다가 궁금하면, 바로 물어보궁</p>
   </div>
+  <p class="skip">화면을 누르시면 건너뛰옵니다</p>
   <!-- 왕이 신나게 뛰어 지나가고, 한 박자 뒤 궁녀·신하·강아지가 "전하~!" 하며 쫓아감 -->
   <div class="run king" aria-hidden="true">
     <span class="flip"><span class="puff"></span><span class="puff"></span><span class="puff"></span><img src="images/king.webp" alt="" width="94" height="150" class="bob"></span>
@@ -386,10 +395,10 @@
     <ol id="stops"></ol>
     <div class="done" id="done" hidden>
       <div class="done-row">
-        <span class="seal" aria-hidden="true"><i>順</i><i>行</i><i>完</i><i>遂</i></span>
+        <span class="seal" aria-hidden="true"><i>完</i><i>順</i><i>遂</i><i>行</i></span>
         <div>
           <p><b>열 곳을 모두 둘러보셨사옵니다.</b></p>
-          <button class="linkish" id="regyoji" type="button">하사받은 교지 다시 보기</button>
+          <button class="linkish" id="regyoji" type="button">조정이 올린 하전 다시 보기</button>
         </div>
       </div>
       <p style="margin-top:10px">북쪽 신무문으로 나가시거나, 오신 길로 광화문까지 돌아가실 수 있사옵니다.</p>
@@ -397,12 +406,12 @@
     <p><button class="linkish" id="reset">처음부터 다시</button></p>
     <dialog id="reward" aria-labelledby="reward-h">
       <div class="gyoji">
-        <p class="lbl" lang="ko-Hani">敎旨</p>
+        <p class="lbl" lang="ko-Hani">賀箋</p>
         <h2 id="reward-h">경복궁 순행 완수</h2>
-        <img src="images/king.webp" alt="" width="120" height="120">
-        <p>열 곳의 전각을 빠짐없이 둘러보았으니, 그대에게 <b>궁금하궁 명예 순행관</b>의 칭호를 내리노라.</p>
-        <div class="foot"><span class="date" id="reward-date"></span><span class="seal" aria-label="어보: 순행완수"><i>順</i><i>行</i><i>完</i><i>遂</i></span></div>
-        <form method="dialog"><button class="primary" type="submit">황공하옵니다</button></form>
+        <img src="images/sinha.webp" alt="" width="82" height="120">
+        <p>전하, 열 곳의 전각을 빠짐없이 <b>순행하셨사옵니다</b>. 온 조정이 엎드려 경하드리옵나이다.</p>
+        <div class="foot"><span class="date" id="reward-date"></span><span class="seal" role="img" aria-label="어보: 순행완수"><i>完</i><i>順</i><i>遂</i><i>行</i></span></div>
+        <form method="dialog"><button class="primary" type="submit">기특하도다</button></form>
       </div>
     </dialog>
     <div id="toast" role="status" hidden><span>본 곳 기록을 지웠사옵니다.</span><button type="button" id="undo">되돌리기</button></div>
@@ -410,7 +419,7 @@
 
   <section id="chat" class="view" hidden aria-labelledby="chat-h">
     <div class="chat-head"><img src="images/sinha.webp" alt="" width="45" height="66"><h2 id="chat-h">해설사에게 하문하기</h2></div>
-    <div class="ctx" id="ctx" hidden><span><b id="ctx-name"></b>에 대해 하문하시는 중</span><a href="#route">동선으로 돌아가기</a></div>
+    <div class="ctx" id="ctx" hidden><span><b id="ctx-name"></b> 이야기 중</span><a href="#route">동선으로</a></div>
     <div id="log" aria-live="polite">
       <div class="msg bot">전하, 해설사 대령하였사옵니다. 궁금하신 것을 하문하시거나 아래 물음을 눌러 주시옵소서.</div>
     </div>
@@ -470,13 +479,13 @@
     // pos: 지도 핀 위치(위도, 경도). OpenStreetMap 건물 위치에 눈으로 맞춘 값이라 10~20m 오차가 있을 수 있음
     { name: "광화문", hanja: "光化門", pos: [37.5759, 126.9769], sum: "경복궁의 정문", find: "문 앞 넓은 단(월대)과 해태상",
       body: "경복궁 남쪽의 정문으로, 가운데 문은 왕이 지나던 길이옵니다. 일제강점기에 옮겨지고 한국전쟁 때 불탔다가 2010년 원래 자리에 다시 세웠사옵니다. 문 앞 월대는 2023년에 복원되었사옵니다." },
-    { name: "흥례문 · 영제교", hanja: "興禮門", pos: [37.5772, 126.9769], sum: "궁 안으로 들어가는 두 번째 문과 돌다리", find: "다리 양옆 물길 둑의 돌짐승(천록)",
+    { name: "흥례문 · 영제교", hanja: "興禮門", hanja2: "永濟橋", pos: [37.5772, 126.9769], sum: "궁 안으로 들어가는 두 번째 문과 돌다리", find: "다리 양옆 물길 둑의 돌짐승(천록)",
       body: "광화문과 근정전 사이의 문이옵니다. 문 안쪽의 영제교는 궁으로 흐르는 물길(금천) 위에 놓인 돌다리로, 나쁜 기운을 막는다는 뜻이 담겨 있사옵니다." },
     { name: "근정전", hanja: "勤政殿", pos: [37.5786, 126.9770], sum: "즉위식과 조회를 하던 가장 큰 건물", find: "마당에 줄지어 선 품계석",
       body: "경복궁의 정전이자 국보이옵니다. 즉위식, 신하들의 조회, 외국 사신 접견 같은 큰 행사를 치렀사옵니다. 마당의 품계석은 신하들이 벼슬 순서대로 서던 자리를 표시하옵니다." },
     { name: "사정전", hanja: "思政殿", pos: [37.5791, 126.9770], sum: "왕이 신하와 나랏일을 의논하던 집무실", find: "양옆의 만춘전과 천추전",
       body: "왕이 매일 신하들과 회의하고 공부(경연)하던 편전이옵니다. 근정전이 행사장이라면 사정전은 실제로 일하던 집무실이옵니다." },
-    { name: "수정전 · 경회루", hanja: "慶會樓", pos: [37.5797, 126.9759], sum: "집현전 자리, 그리고 연못 위 잔치 누각", find: "연못에 비친 경회루와 돌기둥",
+    { name: "수정전 · 경회루", hanja: "慶會樓", hanja2: "修政殿", pos: [37.5797, 126.9759], sum: "집현전 자리, 그리고 연못 위 잔치 누각", find: "연못에 비친 경회루와 돌기둥",
       body: "수정전은 세종 때 집현전이 있던 자리이옵니다. 경회루는 연못 위에 세운 큰 누각으로, 나라의 잔치와 외국 사신 접대를 하던 곳이며 국보이옵니다." },
     { name: "강녕전 · 교태전", hanja: "康寧殿", pos: [37.5797, 126.9770], sum: "왕과 왕비가 생활하던 곳", find: "교태전 뒤뜰 아미산의 굴뚝",
       body: "강녕전은 왕의 침전, 교태전은 왕비의 침전이옵니다. 두 건물 모두 지붕 꼭대기의 용마루가 없는 것이 특징이옵니다. 교태전 뒤 계단식 화단 아미산에는 무늬를 새긴 굴뚝이 있사옵니다." },
@@ -502,7 +511,7 @@
     <li><details data-i="${i}">
       <summary>
         <span class="row"><span class="num">${i + 1}</span><span><b>${s.name}</b><small>${s.sum}</small></span></span>
-        <span class="plaque"><span class="hj" lang="ko-Hani">${s.hanja}</span><span class="ko"><em>${String(i + 1).padStart(2, "0")}</em>${s.name}</span></span>
+        <span class="plaque"><span class="hj" lang="ko-Hani" aria-hidden="true">${s.hanja}</span>${s.hanja2 ? `<span class="hj2" lang="ko-Hani" aria-hidden="true">${s.hanja2}</span>` : ""}<span class="ko"><em>${String(i + 1).padStart(2, "0")}</em>${s.name}</span></span>
         <span class="pillars" aria-hidden="true"><i></i><i></i></span>
       </summary>
       <div class="body">
@@ -510,10 +519,10 @@
         <div class="desc"><span class="lbl">전각 이야기</span><p>${s.body}</p></div>
         <div class="mapslot"></div>
         <div class="actions">
-          <button class="primary next">${i + 1 < STOPS.length ? `다음 행차 · ${STOPS[i + 1].name}` : "행차를 마치기"}</button>
-          <button class="secondary ask">해설사에게 하문</button>
+          <button class="secondary ask">해설사에게 묻기</button>
           <button class="secondary mark" aria-pressed="false">봤사옵니다</button>
         </div>
+        <button class="primary next">${i + 1 < STOPS.length ? `다음 행차 · ${STOPS[i + 1].name}` : "행차를 마치기"}</button>
       </div>
     </details></li>`).join("");
   const items = [...list.querySelectorAll("details")];
@@ -532,7 +541,7 @@
   const pinIcon = (i) => {
     const seen = state.seen.includes(i);
     return L.divIcon({ className: "pin" + (seen ? " seen" : "") + (items[i].open ? " on" : ""),
-                       html: `<span>${i + 1}</span>`, iconSize: [28, 28] });
+                       html: `<span>${i + 1}</span>`, iconSize: [44, 44] }); // 보이는 칸은 28px, 누르는 자리는 44px
   };
   if (window.L) {
     map = L.map("map", { scrollWheelZoom: false, zoomSnap: 0.5 });
@@ -612,7 +621,9 @@
     items.forEach((d, i) => {
       const seen = state.seen.includes(i);
       d.classList.toggle("seen", seen);
-      d.querySelector(".mark").setAttribute("aria-pressed", seen);
+      const mark = d.querySelector(".mark");
+      mark.setAttribute("aria-pressed", seen);
+      mark.textContent = seen ? "✓ 본 곳 · 누르면 지움" : "봤사옵니다"; // 눌렀는지, 다시 누르면 무엇이 되는지 글로 보이게
     });
     document.getElementById("count").textContent = state.seen.length;
     document.getElementById("bar").style.width = (state.seen.length / STOPS.length) * 100 + "%";
@@ -707,6 +718,7 @@
     const id = views.some((v) => "#" + v.id === location.hash) ? location.hash.slice(1) : entered ? "route" : "login";
     views.forEach((v) => (v.hidden = v.id !== id));
     document.body.classList.toggle("on-login", id === "login");
+    document.querySelector("header a").hidden = entered; // 입궐한 뒤엔 실제 로그인이 없는 화면으로 되돌리지 않음
     document.querySelectorAll("nav a").forEach((a) => (a.hash === "#" + id ? a.setAttribute("aria-current", "page") : a.removeAttribute("aria-current")));
     window.scrollTo(0, 0);
     // 숨겨진 상태에선 지도 크기를 잴 수 없어서, 동선 탭이 보일 때 다시 잼
@@ -809,7 +821,7 @@
         signal: AbortSignal.timeout(30000), // 현장 데이터가 약해도 '찾는 중'에 갇히지 않게
       });
       const data = await r.json().catch(() => ({}));
-      if (!r.ok) throw new Error(data.error || "지금은 아뢸 수 없사옵니다.");
+      if (!r.ok) throw Object.assign(new Error(data.error || "지금은 아뢸 수 없사옵니다."), { away: r.status === 503 });
       previousId = data.id;
       wait.remove();
       add(data.text, "bot");
@@ -819,10 +831,12 @@
       const box = add(err.name === "Error" ? err.message
         : err.name === "TimeoutError" ? "답이 너무 늦어지고 있사옵니다. 신호가 약할 수 있으니 잠시 뒤 다시 하문해 주시옵소서."
         : "연결이 끊겼사옵니다. 인터넷을 확인해 주시옵소서.", "err");
-      const again = document.createElement("button");
-      again.textContent = "다시 하문하기";
-      again.onclick = () => { box.remove(); send(message, true); };
-      box.append(again);
+      if (!err.away) { // 해설사가 아예 없을 땐 다시 물어도 같으니 버튼을 내지 않음
+        const again = document.createElement("button");
+        again.textContent = "다시 하문하기";
+        again.onclick = () => { box.remove(); send(message, true); };
+        box.append(again);
+      }
       // 해설사가 안 될 때도 묻던 곳의 설명은 현판 아래에서 바로 볼 수 있게
       if (ctxStop != null) {
         const back = document.createElement("a");

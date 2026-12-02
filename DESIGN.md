@@ -209,7 +209,7 @@ A cool plaster ground with lacquer black, gold leaf, hanji paper, and a single p
 - **Caption** (400, 0.875rem): stop hints, map messages, header link, tertiary text links.
 
 ### Named Rules
-**The One Brush Rule.** Every line uses 조선궁서체 at its single normal weight with `font-synthesis: none`; hierarchy is size and color only. The gulim face is confined to the login action group.
+**The Brush-Is-Identity Rule.** 조선궁서체 (single normal weight, `font-synthesis: none`) carries the identity: plaques, headings, the subtitle band, splash and login. After entry, informational text (body, buttons, tabs, chat) uses Pretendard for legibility outdoors. The gulim face is confined to the login action group.
 
 **The Keep-All Rule.** Korean text uses `word-break: keep-all` with `overflow-wrap: anywhere`, and headings and bands use `text-wrap: balance`, so words never split mid-syllable-group.
 
