@@ -16,7 +16,7 @@ export function readStops(html) {
   return vm.runInNewContext(src, {}, { timeout: 100 }); // 우리 파일이지만 전역은 빈 채로 평가
 }
 export const stopFacts = (stops) => stops.map((s, i) =>
-  `- **${i + 1}. ${s.name}** (${s.hanja}${s.hanja2 ? ` · ${s.hanja2}` : ""}): ${s.body} 찾아볼 것: ${s.find}.${s.spot ? ` 보는 자리: ${s.spot}` : ""}`).join("\n");
+  `- **${i + 1}. ${s.name}** (${s.hanja}${s.hanja2 ? ` · ${s.hanja2}` : ""}): ${s.body} 찾아볼 것: ${s.find}.${s.spot ? ` 보는 자리: ${s.spot}` : ""}${s.src ? ` 출처: ${s.src[0]} ${s.src[1]}` : ""}`).join("\n");
 
 const facts = await readFile(new URL("./data/gyeongbokgung.md", import.meta.url), "utf8");
 const STOPS = readStops(await readFile(new URL("./index.html", import.meta.url), "utf8"));

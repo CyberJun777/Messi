@@ -7,6 +7,7 @@ test("the guide reads the same ten stops the screen shows", () => {
   const stops = readStops(readFileSync(new URL("./index.html", import.meta.url), "utf8"));
   assert.equal(stops.length, 10);
   assert.ok(stops.every((s) => s.name && s.body && s.find));
+  assert.ok(stops.every((s) => s.src?.length === 2 && s.src[1].startsWith("https://")), "every stop cites a source");
   const text = stopFacts(stops);
   assert.ok(text.includes("10. 집옥재") && text.includes(stops[9].body));
 });
