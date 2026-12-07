@@ -61,6 +61,9 @@
     header { height: 44px; padding: 0 16px; display: flex; justify-content: space-between; align-items: center; border-bottom: 2px solid var(--ink); }
     header h1 { font-size: 1.5rem; line-height: 1; letter-spacing: .04em; }
     header a { font-size: .875rem; color: var(--ink); padding: 12px 4px; }
+    /* 카카오로 로그인했으면 머리띠 오른쪽에 이름과 로그아웃 */
+    #who { display: flex; align-items: center; gap: 10px; font-size: .875rem; }
+    #who .linkish { font-size: .875rem; }
     body.on-login header, body.on-login nav { display: none; }
     main { flex: 1; overflow-y: auto; padding: 12px 16px 24px; }
 
@@ -431,6 +434,36 @@
     input { border-radius: var(--r-btn); border-color: var(--line); }
     input:focus-visible { border-color: var(--dan); }
 
+    /* 아래 탭: 로그인하면 '내 정보'가 넷째 칸으로 붙음 (숨긴 칸은 자리를 차지하지 않음) */
+    nav { grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: 1fr; }
+
+    /* 내 정보 */
+    .who-card { display: flex; align-items: center; gap: 14px; }
+    .who-card img { flex: none; height: 72px; width: auto; }
+    .who-card div { flex: 1; min-width: 0; }
+    .who-card p { margin: 0; }
+    .who-card b { font: 400 1.5rem/1.3 var(--brush); }
+    .who-card button { flex: none; }
+    #me .bar { margin: 8px 0 10px; }
+    #me-stops li { display: flex; align-items: center; gap: 12px; min-height: 44px; padding: 4px 2px; border-bottom: 1px solid var(--line); }
+    #me-stops small { margin-left: auto; color: var(--muted); font-size: .875rem; }
+    #me-stops .seen small { color: var(--ink); font-weight: 700; }
+    #cert-left { margin: 0; }
+    .cert { margin-top: 4px; }
+    .cert .cert-h { margin: 4px 0 12px; font-size: 1.75rem; }
+    .cert .cert-who { margin-bottom: 10px; font-size: 1.0625rem; }
+    .cert .cert-who b { font: 400 1.5rem var(--brush); color: var(--ink); margin-left: 6px; }
+    .cert .cert-note { margin-top: 12px; font-size: .8125rem; color: var(--muted); }
+
+    /* 이수증만 종이에 (PDF로 저장할 때도) */
+    @media print {
+      body.printing-cert { height: auto; background: #fff; }
+      body.printing-cert * { visibility: hidden; }
+      body.printing-cert #cert, body.printing-cert #cert * { visibility: visible; }
+      body.printing-cert #cert { position: absolute; left: 0; top: 0; width: 100%; animation: none; box-shadow: none; }
+      body.printing-cert #cert .seal { animation: none; }
+    }
+
     /* 브라우저가 그리는 곳도 같은 빛깔로 */
     main { scrollbar-width: thin; scrollbar-color: var(--line) transparent; }
 
@@ -455,6 +488,8 @@
   <!-- 관람 팁: 꽃신(가죽신) 몸 선, 코끝 면 -->
   <symbol id="i-shoe" viewBox="0 0 24 24"><path d="M3 16.5c0-2 1.4-3 3-3 2.4 0 3.5-2.5 5.5-2.5 1.6 0 2 1.4 3.6 1.4 2.2 0 3.6-2 5.4-1.6.8.2 1 1 .6 1.7-1.3 2.4-3.6 5-8.6 5H5a2 2 0 0 1-2-1z"/><path d="M17.5 11.6c1.2-.5 2.2-.9 3 .2.4.7.1 1.4-.3 2-.8-.4-1.9-.9-2.7-2.2z" fill="currentColor"/><path d="M3.5 19.5h16"/></symbol>
   <!-- 함께 즐길 거리: 큰 반짝임 면, 작은 반짝임 선 -->
+  <!-- 내 정보: 머리 선, 몸 면 -->
+  <symbol id="i-me" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-7.5 8-7.5s8 3.1 8 7.5z" fill="currentColor" stroke="none"/></symbol>
   <symbol id="i-spark" viewBox="0 0 24 24"><path d="M10 3c.6 4 2 5.4 6 6-4 .6-5.4 2-6 6-.6-4-2-5.4-6-6 4-.6 5.4-2 6-6z" fill="currentColor"/><path d="M18 14c.3 2 1 2.7 3 3-2 .3-2.7 1-3 3-.3-2-1-2.7-3-3 2-.3 2.7-1 3-3z"/></symbol>
 </svg>
 <div id="splash" role="status" aria-label="궁금하궁을 여는 중. 누르면 건너뛰어요.">
@@ -488,7 +523,7 @@
   <p class="gate-hint">누르시면 바로 드시옵니다</p>
 </div>
 <div id="flash" aria-hidden="true"></div>
-<header><h1>궁금하궁</h1><a href="#login">로그인</a></header>
+<header><h1>궁금하궁</h1><a href="#login">로그인</a><span id="who" hidden><span id="who-name"></span><button type="button" class="linkish" id="logout">로그아웃</button></span></header>
 <p id="offline" role="status" hidden>오프라인 · 저장해 둔 동선과 전각 이야기는 계속 볼 수 있습니다.</p>
 <p id="live" class="sr-only" aria-live="polite"></p>
 <main>
@@ -507,14 +542,6 @@
       <button type="button" class="sns kakao" data-sns="카카오">
         <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path fill="#000" d="M12 3C6.48 3 2 6.58 2 11c0 2.86 1.88 5.37 4.7 6.78l-.98 3.6c-.09.32.27.58.55.4l4.3-2.85c.47.05.95.07 1.43.07 5.52 0 10-3.58 10-8S17.52 3 12 3z"/></svg>
         카카오로 시작하기
-      </button>
-      <button type="button" class="sns" data-sns="네이버">
-        <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path fill="#03c75a" d="M3 3h6.3l5.4 8V3H21v18h-6.3l-5.4-8v8H3z"/></svg>
-        네이버로 시작하기
-      </button>
-      <button type="button" class="sns" data-sns="Google">
-        <svg width="18" height="18" viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/><path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/></svg>
-        Google로 시작하기
       </button>
       <p id="login-msg" aria-live="polite"></p>
     </div>
@@ -554,6 +581,7 @@
       <div class="btns">
         <a class="secondary" href="https://map.kakao.com/link/search/%EA%B2%BD%EB%B3%B5%EA%B6%81%20%EC%8B%A0%EB%AC%B4%EB%AC%B8" target="_blank" rel="noopener">신무문 길찾기 · 카카오맵</a>
         <a class="secondary" href="https://map.naver.com/p/search/%EA%B2%BD%EB%B3%B5%EA%B6%81%20%EC%8B%A0%EB%AC%B4%EB%AC%B8" target="_blank" rel="noopener">네이버 지도</a>
+        <a class="secondary" href="#me" id="done-cert" hidden>이수증 보기</a>
       </div>
     </div>
     <p><button class="linkish" id="reset">처음부터 다시</button></p>
@@ -634,11 +662,51 @@
     <p class="muted" style="margin-top:16px">더 궁금하신 것은 <a href="#chat">해설사에게 하문하시옵소서</a>.</p>
     <p class="muted" style="margin-top:8px">전각 설명은 공개 자료를 바탕으로 정리한 것이옵니다. 현장 안내판과 다르면 안내판을 따르시옵소서.</p>
   </section>
+
+  <!-- 내 정보: 카카오로 로그인한 사람만. 기록은 이 브라우저에 남은 행차 기록으로 보여 줌 -->
+  <section id="me" class="view" hidden aria-labelledby="me-h">
+    <h2 id="me-h" class="screen-h">내 정보</h2>
+    <div class="sect who-card">
+      <img src="images/king.webp" alt="" width="45" height="72">
+      <div>
+        <p><b id="me-name"></b> 전하</p>
+        <p class="muted">카카오 계정으로 입궐하셨사옵니다.</p>
+      </div>
+      <button type="button" class="secondary" id="me-logout">로그아웃</button>
+    </div>
+    <div class="sect">
+      <h3><svg class="ic" aria-hidden="true"><use href="#i-route"/></svg>행차 기록</h3>
+      <p id="me-progress"></p>
+      <div class="bar" aria-hidden="true"><div id="me-bar"></div></div>
+      <ol id="me-stops"></ol>
+      <p class="muted" style="margin-top:8px">로그인하신 동안의 행차 기록은 계정에도 남아, 다른 기기에서 로그인하셔도 이어 보실 수 있사옵니다.</p>
+    </div>
+    <div class="sect">
+      <h3><svg class="ic" aria-hidden="true"><use href="#i-spark"/></svg>이수증</h3>
+      <div id="cert-locked">
+        <p id="cert-left"></p>
+        <div class="btns"><a class="primary" href="#route">행차 이어 가기</a></div>
+      </div>
+      <div id="cert-wrap" hidden>
+        <div class="gyoji cert" id="cert">
+          <p class="lbl" lang="ko-Hani">修了證</p>
+          <h3 class="cert-h">경복궁 순행 이수증</h3>
+          <p class="cert-who">성명 <b id="cert-name"></b></p>
+          <p>위 사람은 광화문에서 집옥재까지 경복궁 열 곳의 전각을 빠짐없이 <b>순행하였기에</b> 이 증서를 내리노라.</p>
+          <div class="foot"><span class="date" id="cert-date"></span><span class="seal" role="img" aria-label="어보: 순행완수"><i>完</i><i>巡</i><i>遂</i><i>行</i></span></div>
+          <p class="cert-note">궁금하궁 행차 기록으로 만든 기념 증서이며, 공식 증명서가 아니옵니다.</p>
+        </div>
+        <div class="btns"><button type="button" class="secondary" id="cert-print">이수증 저장·인쇄 (PDF로 저장 가능)</button></div>
+      </div>
+    </div>
+  </section>
 </main>
 <nav aria-label="화면">
   <a href="#route"><svg class="ic" aria-hidden="true"><use href="#i-route"/></svg>동선</a>
   <a href="#chat"><svg class="ic" aria-hidden="true"><use href="#i-chat"/></svg>해설사</a>
   <a href="#info"><svg class="ic" aria-hidden="true"><use href="#i-gate"/></svg>관람 정보</a>
+  <!-- 카카오로 로그인한 사람에게만 보임 -->
+  <a href="#me" id="nav-me" hidden><svg class="ic" aria-hidden="true"><use href="#i-me"/></svg>내 정보</a>
 </nav>
 <script>
   // 내용을 고치려면 이 목록만 수정하세요(해설사도 서버에서 이 목록을 그대로 읽음). 2026-12 한국민족문화대백과·국가유산청 자료와 대조함(src = [출처 이름, 주소]).
@@ -730,7 +798,37 @@
   const valid = (i) => Number.isInteger(i) && i >= 0 && i < STOPS.length;
   state.seen = Array.isArray(state.seen) ? [...new Set(state.seen.filter(valid))] : [];
   if (!valid(state.open)) state.open = 0;
-  const save = () => { try { localStorage.setItem("gbg-route", JSON.stringify(state)); } catch {} };
+  // 기록(본 곳·건너뜀·마친 날)이 바뀌었을 때만 at(적은 시각)을 새로 찍음: 전각을 펼치기만 해서는 다른 기기의 기록을 덮지 않게
+  const progressSig = () => JSON.stringify([state.seen, state.skipped, state.doneAt ?? null]);
+  let lastSig = progressSig();
+  let account = null; // 카카오로 로그인한 사람 { nickname }. 있으면 '내 정보' 탭과 기록 맞추기를 켬
+  const save = () => {
+    const changed = progressSig() !== lastSig;
+    if (changed) { state.at = Date.now(); lastSig = progressSig(); }
+    try { localStorage.setItem("gbg-route", JSON.stringify(state)); } catch {}
+    if (changed && account) pushProgress();
+  };
+  // 로그인한 사람의 기록은 서버에도 둠. 기기마다 기록이 다르면 '나중에 적은 쪽'을 통째로 씀
+  // shortcut: last write wins by the device clock; two devices used at once can overwrite each other.
+  let pushTimer = 0;
+  function pushProgress() {
+    clearTimeout(pushTimer);
+    pushTimer = setTimeout(() => fetch("/api/progress", {
+      method: "PUT", headers: { "content-type": "application/json" },
+      body: JSON.stringify({ seen: state.seen, skipped: state.skipped, doneAt: state.doneAt ?? null, at: state.at ?? Date.now() }),
+    }).catch(() => {}), 600); // 연달아 누르면 마지막 것만 보냄. 오프라인이면 다음 변경 때 다시 보냄
+  }
+  async function pullProgress() {
+    const r = await fetch("/api/progress", { cache: "no-store" });
+    if (!r.ok) return;
+    const { progress: p } = await r.json();
+    if (p && (p.at ?? 0) > (state.at ?? 0)) { // 다른 기기에서 더 나중에 적은 기록
+      state = { ...state, seen: p.seen, skipped: p.skipped, doneAt: p.doneAt ?? undefined, at: p.at };
+      lastSig = progressSig();
+      try { localStorage.setItem("gbg-route", JSON.stringify(state)); } catch {}
+      paint();
+    } else if ((state.at ?? 0) > (p?.at ?? 0)) pushProgress(); // 이 기기 기록이 더 새것이면 서버로
+  }
 
   // 지도: Leaflet을 못 불러오면(오프라인 등) 지도만 숨기고 목록은 그대로 동작
   let map = null, pins = [];
@@ -887,6 +985,7 @@
     document.getElementById("count").textContent = state.seen.length;
     document.getElementById("bar").style.width = (state.seen.length / STOPS.length) * 100 + "%";
     paintDone();
+    paintMe();
     pins.forEach((p, i) => p.setIcon(pinIcon(i)));
   }
 
@@ -908,6 +1007,39 @@
       return b;
     }));
   }
+
+  // 내 정보(로그인한 사람만): 행차 기록과 이수증. 열 곳을 모두 '본 곳'으로 적어야 이수증이 나옴(건너뛴 곳이 있으면 아직)
+  const dateText = (t) => new Date(t).toLocaleDateString("ko-KR", { year: "numeric", month: "long", day: "numeric" });
+  function paintMe() {
+    if (!account) return;
+    const n = state.seen.length, all = n === STOPS.length;
+    document.getElementById("me-name").textContent = account.nickname;
+    document.getElementById("me-progress").textContent = `열 곳 가운데 ${n}곳을 둘러보셨사옵니다.`;
+    document.getElementById("me-bar").style.width = (n / STOPS.length) * 100 + "%";
+    document.getElementById("me-stops").replaceChildren(...STOPS.map((s, i) => {
+      const seen = state.seen.includes(i), skipped = !seen && state.skipped.includes(i);
+      const li = document.createElement("li");
+      li.className = seen ? "seen" : skipped ? "skipped" : "";
+      const num = document.createElement("span");
+      num.className = "num";
+      num.textContent = i + 1;
+      const tag = document.createElement("small");
+      tag.textContent = seen ? "본 곳" : skipped ? "건너뜀" : "아직";
+      li.append(num, s.name, tag);
+      return li;
+    }));
+    document.getElementById("cert-wrap").hidden = !all;
+    document.getElementById("cert-locked").hidden = all;
+    document.getElementById("cert-left").textContent = `열 곳을 모두 보시면 이수증이 내려지옵니다. 아직 ${STOPS.length - n}곳이 남았사옵니다.`;
+    document.getElementById("cert-name").textContent = account.nickname;
+    document.getElementById("cert-date").textContent = dateText(state.doneAt || Date.now());
+    document.getElementById("done-cert").hidden = !all; // 마친 자리에서 바로 이수증으로
+  }
+  document.getElementById("cert-print").addEventListener("click", () => {
+    document.body.classList.add("printing-cert");
+    print(); // 인쇄 창에서 'PDF로 저장'을 고르면 파일로 남음
+    document.body.classList.remove("printing-cert");
+  });
 
   // 위에 붙은 행차 띠에 가리지 않도록 요소를 띠 바로 아래로 스크롤 (움직임 줄이기면 바로 옮김)
   const calm = matchMedia("(prefers-reduced-motion: reduce)");
@@ -1032,13 +1164,28 @@
     restart(undoState);
   });
 
+  // 카카오 로그인에서 돌아옴: ?login=kakao(성공) / cancel(취소) / fail(실패) / off(서버에 열쇠 없음)
+  // 스플래시·첫 화면을 고르기 전에 처리해야, 성공한 사람이 로그인 화면을 다시 보지 않음
+  const loginMsg = document.getElementById("login-msg");
+  const loginResult = new URLSearchParams(location.search).get("login");
+  if (loginResult === "kakao") {
+    try { localStorage.setItem("gbg-entered", "1"); } catch {}
+  } else if (loginResult) {
+    loginMsg.textContent = {
+      cancel: "카카오 로그인을 그만두셨사옵니다. '입궐하기'로 바로 시작하실 수 있사옵니다.",
+      off: "카카오 로그인은 아직 준비 중이옵니다. '입궐하기'로 모든 기능을 쓰실 수 있사옵니다.",
+    }[loginResult] ?? "카카오 로그인을 마치지 못하였사옵니다. 잠시 뒤 다시 해 보시거나 '입궐하기'로 시작하시옵소서.";
+  }
+  if (loginResult) history.replaceState(null, "", location.pathname + location.hash); // 새로 고쳐도 다시 처리하지 않게
+
   // 하단 탭: 주소의 #route / #chat / #info 로 화면 전환
   const views = [...document.querySelectorAll(".view")];
   function showTab(e) {
     let entered = false;
     try { entered = localStorage.getItem("gbg-entered") === "1"; } catch {}
     // 주소에 화면이 없으면: 처음 온 사람은 로그인 화면, 다녀간 사람은 동선
-    const id = views.some((v) => "#" + v.id === location.hash) ? location.hash.slice(1) : entered ? "route" : "login";
+    let id = views.some((v) => "#" + v.id === location.hash) ? location.hash.slice(1) : entered ? "route" : "login";
+    if (id === "me" && !account) id = entered ? "route" : "login"; // 내 정보는 로그인한 사람만
     views.forEach((v) => (v.hidden = v.id !== id));
     document.body.classList.toggle("on-login", id === "login");
     document.querySelector("header a").hidden = entered; // 입궐한 뒤엔 실제 로그인이 없는 화면으로 되돌리지 않음
@@ -1078,16 +1225,43 @@
     openGate();
     location.hash = "#route";
   });
-  // shortcut: 실제 인증이 없어 안내만 띄움. 카카오·네이버·구글 앱 키와 서버 인증을 붙일 때 교체
-  document.querySelectorAll(".sns").forEach((b) => {
-    b.setAttribute("aria-disabled", "true"); // 눌러는 지되, 아직 쓸 수 없음을 보이게
-    b.setAttribute("aria-describedby", "login-msg");
-    b.insertAdjacentHTML("beforeend", "<small>(준비 중)</small>");
+  // 카카오 로그인: 서버에 카카오 열쇠가 있을 때만 누를 수 있음. 없거나 서버에 닿지 않으면(파일로 열기 등) '준비 중'
+  // 로그인은 이름으로 모시는 것뿐: 진행 기록은 로그인과 상관없이 이 브라우저에 남음
+  const kakaoBtn = document.querySelector(".sns.kakao"), who = document.getElementById("who");
+  const navMe = document.getElementById("nav-me");
+  let kakaoReady = false;
+  function setAccount(u) {
+    account = u;
+    who.hidden = navMe.hidden = !u;
+    if (u) document.getElementById("who-name").textContent = `${u.nickname} 전하`;
+    paintMe();
+    if (location.hash === "#me") u ? showTab() : (location.hash = "#route"); // 로그아웃하면 내 정보에서 나감
+  }
+  kakaoBtn.setAttribute("aria-disabled", "true"); // 눌러는 지되, 아직 쓸 수 없음을 보이게
+  kakaoBtn.setAttribute("aria-describedby", "login-msg");
+  kakaoBtn.insertAdjacentHTML("beforeend", "<small>(준비 중)</small>");
+  kakaoBtn.addEventListener("click", () => {
+    if (kakaoReady) {
+      // 발표 콘솔(폰 목업) 안이면 콘솔이 작은 창으로 카카오 로그인을 띄움: 카카오 화면은 남의 페이지 안에 넣을 수 없음
+      try { if (window.top !== window && typeof top.demoKakao === "function") return void top.demoKakao(); } catch {}
+      return void (location.href = "/auth/kakao");
+    }
+    loginMsg.textContent = "카카오 로그인은 아직 준비 중이옵니다. 지금은 위의 '입궐하기'로 모든 기능을 쓰실 수 있사옵니다.";
   });
-  document.querySelectorAll(".sns").forEach((b) => b.addEventListener("click", () => {
-    document.getElementById("login-msg").textContent =
-      `${b.dataset.sns} 로그인은 아직 준비 중이옵니다. 지금은 위의 '입궐하기'로 모든 기능을 쓰실 수 있사옵니다.`;
-  }));
+  fetch("/api/me").then((r) => r.json()).then((d) => {
+    if (d.kakao) {
+      kakaoReady = true;
+      kakaoBtn.removeAttribute("aria-disabled");
+      kakaoBtn.querySelector("small")?.remove();
+      document.querySelector(".sns-note").textContent = "로그인 없이도 모든 기능을 쓰실 수 있사옵니다.";
+    }
+    if (d.user) { setAccount(d.user); return pullProgress(); }
+  }).catch(() => {});
+  const logout = () => fetch("/auth/logout", { method: "POST", headers: { "content-type": "application/json" }, body: "{}" })
+    .catch(() => {})
+    .finally(() => { setAccount(null); say("로그아웃하였사옵니다."); });
+  document.getElementById("logout").addEventListener("click", logout);
+  document.getElementById("me-logout").addEventListener("click", logout);
   addEventListener("hashchange", showTab);
 
   // 스플래시는 행렬이 다 지나간 뒤(5.2초) 또는 화면을 누르면 사라지고, 화면을 가리지 않도록 아예 제거

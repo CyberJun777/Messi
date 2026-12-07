@@ -1,7 +1,44 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { validate, allow, IMAGE_PATH, readStops, stopFacts, ownedPrevious, remember } from "./server.js";
+import { validate, allow, isJson, IMAGE_PATH, readStops, stopFacts, ownedPrevious, remember, readCookie, kakaoAuthorizeUrl, nicknameOf, cleanProgress } from "./server.js";
+
+test("cleanProgress keeps only real stop numbers and sane times", () => {
+  const now = Date.parse("2026-12-07T12:00:00Z");
+  assert.deepEqual(cleanProgress({ seen: [0, 1, 1, 9, 10, -1, "2", 1.5], skipped: [3, 1], doneAt: now - 1000, at: now - 500 }, 10, now),
+    { seen: [0, 1, 9], skipped: [3], doneAt: now - 1000, at: now - 500 }); // 본 곳은 건너뜀에서 뺌
+  assert.equal(cleanProgress({ seen: "0,1", skipped: [] }, 10, now), null);
+  assert.equal(cleanProgress(null, 10, now), null);
+  const odd = cleanProgress({ seen: [], skipped: [], doneAt: now + 10 * 864e5, at: "soon" }, 10, now);
+  assert.equal(odd.doneAt, null); // 먼 미래 시각은 버림
+  assert.equal(odd.at, now); // 이상한 시각이면 서버 시각
+});
+
+test("kakao login sends the visitor to kakao with our key, callback and one-time state", () => {
+  const u = new URL(kakaoAuthorizeUrl("st-1", "key-1", "http://localhost:3000/auth/kakao/callback"));
+  assert.equal(u.origin + u.pathname, "https://kauth.kakao.com/oauth/authorize");
+  assert.equal(u.searchParams.get("response_type"), "code");
+  assert.equal(u.searchParams.get("client_id"), "key-1");
+  assert.equal(u.searchParams.get("redirect_uri"), "http://localhost:3000/auth/kakao/callback");
+  assert.equal(u.searchParams.get("state"), "st-1");
+  assert.equal(u.searchParams.get("prompt"), null); // 평소엔 카카오가 기억한 로그인을 그대로 씀
+  const fresh = new URL(kakaoAuthorizeUrl("st-1", "key-1", "http://x/cb", true));
+  assert.equal(fresh.searchParams.get("prompt"), "login"); // 시연용: 아이디·비밀번호 칸을 다시 띄움
+});
+
+test("readCookie finds one cookie by exact name", () => {
+  assert.equal(readCookie("a=1; gbg_oauth=xyz; gbg_user=u1", "gbg_oauth"), "xyz");
+  assert.equal(readCookie("xgbg_user=nope; gbg_user=u1", "gbg_user"), "u1");
+  assert.equal(readCookie("a=1", "gbg_user"), null);
+  assert.equal(readCookie(undefined, "gbg_user"), null);
+});
+
+test("nicknameOf falls back to 손님 and stays short", () => {
+  assert.equal(nicknameOf({ kakao_account: { profile: { nickname: "홍길동" } } }), "홍길동");
+  assert.equal(nicknameOf({ properties: { nickname: "옛 이름" } }), "옛 이름");
+  assert.equal(nicknameOf({ id: 1 }), "손님");
+  assert.equal(nicknameOf({ kakao_account: { profile: { nickname: "가".repeat(50) } } }).length, 20);
+});
 
 test("the guide reads the same ten stops the screen shows", () => {
   const stops = readStops(readFileSync(new URL("./index.html", import.meta.url), "utf8"));
@@ -26,6 +63,23 @@ test("allow caps each visitor at 8 chat calls a minute", () => {
   assert.equal(allow("1.1.1.1", t + 9), "minute");
   assert.equal(allow("2.2.2.2", t + 9), null); // 다른 사람은 막히지 않음
   assert.equal(allow("1.1.1.1", t + 61_000), null); // 1분 뒤 풀림
+});
+
+test("allow caps each visitor at 40 chat calls a day, so one visitor cannot use up everyone's 500", () => {
+  const t = Date.parse("2026-12-03T10:00:00Z");
+  for (let i = 0; i < 40; i++) assert.equal(allow("3.3.3.3", t + i * 10_000), null); // 1분에 6번: 분당 한도엔 안 걸림
+  assert.equal(allow("3.3.3.3", t + 400_000), "visitor");
+  assert.equal(allow("4.4.4.4", t + 400_000), null); // 다른 사람은 그대로
+  assert.equal(allow("3.3.3.3", Date.parse("2026-12-04T10:00:00Z")), null); // 다음 날 풀림
+});
+
+test("chat accepts only JSON requests, which other sites cannot send without a preflight", () => {
+  assert.ok(isJson("application/json"));
+  assert.ok(isJson("application/json; charset=utf-8"));
+  assert.ok(!isJson("text/plain"));
+  assert.ok(!isJson("application/x-www-form-urlencoded"));
+  assert.ok(!isJson("application/jsonp"));
+  assert.ok(!isJson(undefined));
 });
 
 test("IMAGE_PATH allows plain webp names and blocks escapes", () => {

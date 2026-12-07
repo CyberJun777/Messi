@@ -1,6 +1,6 @@
 // 오프라인 대비: 궁 안에서 신호가 끊겨도 첫 화면·그림·글꼴·지도 조각을 보이게
 // 그림이나 CDN 주소를 바꾸면 V를 올려야 옛 판이 지워짐
-const V = "gbg-v2";
+const V = "gbg-v4"; // v4: 콘솔 안 카카오 로그인 단추 // v3: v2 때 '/' 자리에 콘솔 화면이 담겼을 수 있어 비움
 const TILES = "gbg-tiles-v1"; // 지도 조각은 따로 담아 개수를 묶음 (판을 올려도 지울 필요 없음)
 const MAX_TILES = 200; // 경복궁 둘레를 확대 단계 두셋으로 보기에 넉넉함 (약 3~5MB)
 const LOCAL = ["/", ...["king", "gungnyeo", "sinha", "dog", "gate-frame", "gate-door-l", "gate-door-r"].map((n) => `/images/${n}.webp`)];
@@ -44,8 +44,9 @@ self.addEventListener("fetch", (e) => {
   if (req.method !== "GET") return; // 해설사 물음(POST /api/chat)은 절대 담지 않음
   const url = new URL(req.url);
   // 첫 화면은 늘 새 판을 먼저, 끊겼을 때만 담아 둔 판
+  // 앱 첫 화면('/')을 열었을 때만 담음: /console 같은 다른 화면이 '/' 자리를 덮어쓰지 않게
   if (req.mode === "navigate") {
-    e.respondWith(fetch(req).then((r) => { if (r.ok) e.waitUntil(keep(V, "/", r.clone())); return r; })
+    e.respondWith(fetch(req).then((r) => { if (r.ok && url.pathname === "/") e.waitUntil(keep(V, "/", r.clone())); return r; })
       .catch(() => caches.match("/")));
     return;
   }

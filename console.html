@@ -36,6 +36,15 @@
   .screen { position: relative; width: calc(402px * var(--s)); height: calc(874px * var(--s)); border-radius: calc(55px * var(--s)); overflow: hidden; background: #e6e8e5; }
   .screen iframe { width: 402px; height: 874px; border: 0; transform: scale(var(--s)); transform-origin: 0 0; display: block; }
   .island { position: absolute; top: calc(11px * var(--s)); left: 50%; transform: translateX(-50%); width: calc(124px * var(--s)); height: calc(36px * var(--s)); border-radius: 99px; background: #000; z-index: 2; pointer-events: none; }
+  /* 카카오 로그인 중: 카카오 화면은 남의 페이지 안에 못 넣어(X-Frame-Options) 폰 화면 위에 창을 겹쳐 띄우고, 폰 안엔 이 안내를 깜 */
+  .ksheet { position: absolute; inset: 0; z-index: 1; display: grid; place-items: center; background: #fee500; color: #191600; font-family: var(--sans); }
+  .ksheet[hidden] { display: none; }
+  .kbox { display: grid; justify-items: center; gap: calc(14px * var(--s)); padding: 0 calc(36px * var(--s)); text-align: center; }
+  .klogo { display: grid; place-items: center; width: calc(64px * var(--s)); height: calc(64px * var(--s)); border-radius: 30%; background: #191600; color: #fee500; font: 800 calc(15px * var(--s)) var(--sans); letter-spacing: .02em; }
+  .kbox h3 { margin: 0; font-size: calc(21px * var(--s)); }
+  .kbox p { margin: 0; font-size: calc(14.5px * var(--s)); line-height: 1.6; color: #3c3700; }
+  .kbox button { font: 600 calc(15px * var(--s)) var(--sans); width: calc(260px * var(--s)); min-height: calc(48px * var(--s)); border-radius: calc(12px * var(--s)); border: 0; background: #191600; color: #fee500; cursor: pointer; }
+  .kbox button.kno { background: transparent; color: #3c3700; min-height: calc(36px * var(--s)); }
   .now { margin-top: 14px; min-height: 24px; color: var(--muted); font-size: 14px; text-align: center; }
   .now b { color: var(--hanji); font-weight: 600; }
 
@@ -69,7 +78,12 @@
   .flow { max-width: 1240px; margin: 44px auto 0; padding: 0 32px 64px; }
   .flow h2 { display: flex; align-items: center; gap: 14px; margin: 0 0 24px; font: 400 26px var(--brush); color: var(--gold); }
   .flow h2::after { content: ""; flex: 1; height: 1px; background: linear-gradient(90deg, rgba(201,162,75,.6), transparent); }
-  ol.steps { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(6, 1fr); counter-reset: s; }
+  ol.steps { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(8, 1fr); counter-reset: s; }
+  .hint { margin: 0 0 12px; font-size: 12px; color: var(--muted); }
+  .hint.warn { color: #f0b39f; }
+  .acct { margin: 0 0 10px; font-size: 13.5px; color: var(--muted); }
+  .acct b { color: var(--hanji); font-weight: 600; }
+  .tools button.armed { background: var(--dan-hi); border-color: #e07a5f; }
   .steps li { position: relative; padding: 0 8px; text-align: center; counter-increment: s; transition: opacity .3s; }
   .steps li button { all: unset; cursor: pointer; display: block; border-radius: 12px; padding: 4px 2px 8px; }
   .steps li button:focus-visible { outline: 3px solid var(--gold); }
@@ -86,7 +100,7 @@
   .tech div:not(.arr) { padding: 14px 16px; border: 1px solid var(--edge); border-radius: 14px; background: rgba(42,36,32,.7); }
   .tech b { display: block; font-size: 15px; } .tech span { font-size: 12.5px; color: var(--muted); }
   .tech .arr { color: var(--gold); font-size: 20px; }
-  @media (max-width: 980px) { .stage { grid-template-columns: 1fr; } .tools { position: static; } ol.steps { grid-template-columns: repeat(3, 1fr); row-gap: 28px; } .steps li:nth-child(3)::after { display: none; } .tech { grid-template-columns: 1fr; } .tech .arr { justify-self: center; transform: rotate(90deg); } }
+  @media (max-width: 980px) { .stage { grid-template-columns: 1fr; } .tools { position: static; } ol.steps { grid-template-columns: repeat(4, 1fr); row-gap: 28px; } .steps li:nth-child(4)::after { display: none; } .tech { grid-template-columns: 1fr; } .tech .arr { justify-self: center; transform: rotate(90deg); } }
   @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
 </style>
 </head>
@@ -95,12 +109,26 @@
 
 <div class="stage">
   <div class="device">
-    <div class="phone"><i></i><div class="screen"><div class="island"></div><iframe id="app" title="궁금하궁 앱 화면 (iPhone 17)"></iframe></div></div>
+    <div class="phone"><i></i><div class="screen"><div class="island"></div><iframe id="app" title="궁금하궁 앱 화면 (iPhone 17)"></iframe>
+      <div class="ksheet" id="ksheet" hidden role="dialog" aria-labelledby="ksheet-h">
+        <div class="kbox"><span class="klogo" aria-hidden="true">TALK</span>
+          <h3 id="ksheet-h">카카오계정으로 로그인</h3>
+          <p>이 화면 위에 뜬 카카오 창에서<br>아이디와 비밀번호를 넣어 주시옵소서.</p>
+          <button type="button" id="kfront">로그인 창 다시 보기</button>
+          <button type="button" class="kno" id="kcancel">취소</button>
+        </div>
+      </div>
+    </div></div>
     <p class="now" id="now" aria-live="polite"></p>
   </div>
 
   <aside class="tools" aria-labelledby="tools-h">
     <header><span class="dots" aria-hidden="true"><i></i><i></i><i></i></span><h2 id="tools-h">시연 도구</h2><span class="live" id="live">앱 연결됨</span></header>
+
+    <section class="grp"><h3>처음으로</h3>
+      <div class="row"><button class="main" id="home">처음으로 돌아가기<kbd>R</kbd></button><button id="wipe">앱 초기화</button></div>
+      <p class="hint" id="wipe-hint">처음으로: 스플래시부터 다시 (기록·로그인은 그대로) · 앱 초기화: 본 곳 기록을 지우고 로그아웃까지</p>
+    </section>
 
     <section class="grp"><h3>자동 시연</h3>
       <div class="row"><button class="main" id="auto" aria-pressed="false">처음부터 자동 시연<kbd>Space</kbd></button><button id="clean">도구 숨기기<kbd>H</kbd></button></div>
@@ -109,11 +137,19 @@
     <section class="grp"><h3>장면</h3>
       <div class="row">
         <button data-scene="intro">인트로<kbd>1</kbd></button>
-        <button data-scene="gate">입궐 문 열림<kbd>2</kbd></button>
-        <button data-scene="route">동선<kbd>3</kbd></button>
-        <button data-scene="chat">해설사<kbd>4</kbd></button>
-        <button data-scene="info">관람 정보<kbd>5</kbd></button>
+        <button data-scene="login">로그인 화면<kbd>2</kbd></button>
+        <button data-scene="gate">입궐 문 열림<kbd>3</kbd></button>
+        <button data-scene="route">동선<kbd>4</kbd></button>
+        <button data-scene="chat">해설사<kbd>5</kbd></button>
+        <button data-scene="info">관람 정보<kbd>6</kbd></button>
+        <button data-scene="me">내 정보<kbd>7</kbd></button>
       </div>
+    </section>
+
+    <section class="grp"><h3>계정 (카카오)</h3>
+      <p class="acct" id="acct">확인 중…</p>
+      <div class="row"><button class="main" id="kakao">카카오 로그인</button><button id="logout">로그아웃</button></div>
+      <div class="row"><button id="cert">이수증 장면</button></div>
     </section>
 
     <section class="grp"><h3>동선</h3>
@@ -144,20 +180,22 @@
 </div>
 
 <section class="flow" aria-labelledby="flow-h">
-  <h2 id="flow-h">워크플로우</h2>
+  <h2 id="flow-h">유저 플로우</h2>
   <ol class="steps" id="steps">
-    <li><button data-step="0"><span class="n">1</span><b>입궐</b><span>궁문이 열리며 시작<br>로그인 없이 바로</span></button></li>
-    <li><button data-step="1"><span class="n">2</span><b>다음 전각</b><span>광화문부터 집옥재까지<br>열 곳을 차례로</span></button></li>
-    <li><button data-step="2"><span class="n">3</span><b>길 찾기</b><span>지도 · 내 위치<br>걸어서 몇 m, 몇 분</span></button></li>
-    <li><button data-step="3"><span class="n">4</span><b>보고 찾기</b><span>보는 자리에 서서<br>숨은 것 찾기 · 출처 확인</span></button></li>
-    <li><button data-step="4"><span class="n">5</span><b>해설사에게 묻기</b><span>궁금한 건<br>AI 신하에게 바로</span></button></li>
-    <li><button data-step="5"><span class="n">6</span><b>행차 완주</b><span>열 곳을 다 보면<br>교지 두루마리</span></button></li>
+    <li><button data-step="0"><span class="n">1</span><b>로그인</b><span>입궐하기로 바로<br>또는 카카오 로그인</span></button></li>
+    <li><button data-step="1"><span class="n">2</span><b>입궐</b><span>궁문이 열리며<br>행차 시작</span></button></li>
+    <li><button data-step="2"><span class="n">3</span><b>다음 전각</b><span>광화문부터 집옥재까지<br>열 곳을 차례로</span></button></li>
+    <li><button data-step="3"><span class="n">4</span><b>길 찾기</b><span>지도 · 내 위치<br>걸어서 몇 m, 몇 분</span></button></li>
+    <li><button data-step="4"><span class="n">5</span><b>보고 찾기</b><span>보는 자리에 서서<br>숨은 것 · 출처 확인</span></button></li>
+    <li><button data-step="5"><span class="n">6</span><b>해설사에게 묻기</b><span>궁금한 건<br>AI 신하에게 바로</span></button></li>
+    <li><button data-step="6"><span class="n">7</span><b>행차 완주</b><span>열 곳을 다 보면<br>교지 두루마리</span></button></li>
+    <li><button data-step="7"><span class="n">8</span><b>내 정보 · 이수증</b><span>로그인한 분만<br>기록 · 이수증 인쇄</span></button></li>
   </ol>
   <p class="tech-h">작동 구조</p>
   <div class="tech">
     <div><b>전각 자료 한 곳</b><span>index.html STOPS · 공식 출처 대조</span></div><div class="arr">→</div>
     <div><b>화면</b><span>Leaflet 지도 · GPS · 오프라인 저장</span></div><div class="arr">→</div>
-    <div><b>서버</b><span>같은 자료를 읽어 해설사에게 전달</span></div><div class="arr">→</div>
+    <div><b>서버</b><span>해설사에게 자료 전달 · 카카오 로그인 · 계정별 기록(store/db.json)</span></div><div class="arr">→</div>
     <div><b>Gemini 해설사</b><span>자료에 없으면 모른다고 답함</span></div>
   </div>
 </section>
@@ -178,7 +216,7 @@
   let pin = null;
   // 도구 단추·단축키를 쓰면 붙잡고, 직접 굴리거나(휠·터치·스크롤 막대) 다른 키로 움직이면 놓음
   addEventListener("pointerdown", (e) => (pin = e.target.closest(".tools button, #steps button") ? scrollY : null), true);
-  addEventListener("keydown", (e) => (pin = /^( |h|w|[1-5]|ArrowLeft|ArrowRight)$/i.test(e.key) && !e.target.closest("select, input") ? scrollY : null), true);
+  addEventListener("keydown", (e) => (pin = /^( |h|w|r|[1-7]|ArrowLeft|ArrowRight)$/i.test(e.key) && !e.target.closest("select, input") ? scrollY : null), true);
   for (const ev of ["wheel", "touchstart"]) addEventListener(ev, () => (pin = null), { passive: true });
   addEventListener("scroll", () => { if (pin != null && Math.abs(scrollY - pin) > 2) scrollTo(0, pin); });
   function note(t) {
@@ -207,7 +245,26 @@
     }
     document.getElementById("live").classList.toggle("off", !STOPS.length);
     document.getElementById("live").textContent = STOPS.length ? "앱 연결됨" : "앱 연결 안 됨";
+    refreshAcct();
   }
+
+  // ── 계정: 콘솔과 앱은 같은 주소라 로그인 쿠키를 함께 씀
+  let user = null, kakaoOn = false, kpop = null;
+  const ksheet = document.getElementById("ksheet");
+  const acctEl = document.getElementById("acct");
+  async function refreshAcct() {
+    try { const d = await (await fetch("/api/me", { cache: "no-store" })).json(); user = d.user; kakaoOn = d.kakao; }
+    catch { user = null; }
+    acctEl.innerHTML = user ? `<b>${user.nickname.replace(/[<&]/g, "")}</b> 님으로 로그인됨 · 기록이 계정에도 남음`
+      : kakaoOn ? "로그인 안 됨 (손님으로 보는 중)" : "카카오 열쇠가 없어 로그인 '준비 중' (.env의 KAKAO_REST_API_KEY)";
+    document.getElementById("logout").disabled = !user;
+    document.getElementById("kakao").disabled = !kakaoOn;
+    document.getElementById("kakao").firstChild.textContent = user ? "다시 카카오 로그인" : "카카오 로그인";
+    return user;
+  }
+  const json = (method, url, body) => fetch(url, { method, headers: { "Content-Type": "application/json" }, body: JSON.stringify(body ?? {}) });
+  // 기록을 쓸 때 시각(at)을 함께 남겨야, 로그인 중일 때 서버의 예전 기록이 덮어쓰지 않음
+  const writeRoute = (s) => localStorage.setItem("gbg-route", JSON.stringify({ seen: [], skipped: [], doneAt: null, ...s, at: Date.now() }));
   const inApp = () => { try { return W().location.pathname === "/" && !q("#splash") && q("#route"); } catch { return false; } };
   async function tab(id) {
     localStorage.setItem("gbg-entered", "1");
@@ -217,16 +274,70 @@
   // ── 장면
   const scenes = {
     async intro() { localStorage.removeItem("gbg-entered"); await load("/"); mark(0); note("인트로: 현판이 걸리고 입궐 화면으로"); },
+    async login() { localStorage.removeItem("gbg-entered"); await load("/?nosplash#login"); mark(0); note("로그인 화면: 입궐하기(바로 시작) 또는 카카오 로그인"); },
     async gate() {
-      localStorage.removeItem("gbg-entered"); localStorage.removeItem("gbg-route");
+      localStorage.removeItem("gbg-entered"); writeRoute({});
       await load("/?nosplash");
-      const b = [...D().querySelectorAll("button")].find((x) => x.textContent.includes("입궐하기"));
-      b?.click(); mark(0); note("입궐: 궁문이 열리고 동선이 시작됨");
-      await sleep(2200); mark(1);
+      q("#guest")?.click(); mark(1); note("입궐: 궁문이 열리고 동선이 시작됨");
+      await sleep(2200); mark(2);
     },
-    async route() { await tab("route"); mark(1); note("동선: 열 곳, 지도, 보는 자리"); },
-    async chat() { await tab("chat"); mark(4); note("해설사 화면"); },
+    async route() { await tab("route"); mark(2); note("동선: 열 곳, 지도, 보는 자리"); },
+    async chat() { await tab("chat"); mark(5); note("해설사 화면"); },
     async info() { await tab("info"); note("관람 정보: 쓰는 법과 입궐 전 안내"); },
+    async me() {
+      if (!(await refreshAcct())) return note("내 정보는 로그인한 분만 보임: '카카오 로그인'을 먼저 누르시옵소서");
+      await tab("me"); mark(7); note(`${user.nickname} 님의 내 정보: 행차 기록과 이수증`);
+    },
+  };
+
+  // ── 처음으로 · 초기화 · 로그인
+  const home = {
+    // 기록과 로그인은 그대로 두고, 처음 여는 사람처럼 스플래시부터
+    async back() { stopAuto(); localStorage.removeItem("gbg-entered"); await load("/"); mark(0); note("처음으로: 스플래시 → 로그인 화면"); },
+    // 본 곳 기록(브라우저와 계정 모두)을 지우고 로그아웃까지: 처음 쓰는 사람과 같은 상태
+    async wipe() {
+      stopAuto();
+      if (await refreshAcct()) {
+        await json("PUT", "/api/progress", { seen: [], skipped: [], doneAt: null, at: Date.now() });
+        await json("POST", "/auth/logout");
+      }
+      for (const k of Object.keys(localStorage)) if (k.startsWith("gbg-")) localStorage.removeItem(k);
+      sessionStorage.clear();
+      await load("/"); mark(0); note("앱 초기화: 기록을 지우고 로그아웃, 스플래시부터");
+    },
+    // 카카오 로그인 화면은 다른 사이트 안에 넣어 보여 줄 수 없어 작은 창으로 엶. 돌아오면 창을 닫고 폰 화면을 새로 읽음
+    async kakao() {
+      if (!kakaoOn) return note("카카오 열쇠가 없어 로그인할 수 없사옵니다 (.env)");
+      // 창은 누른 즉시 열어야 팝업 차단에 안 걸림. fresh: 카카오가 기억한 로그인이 있어도 아이디·비밀번호 칸을 띄움
+      // 창을 폰 화면과 같은 자리·크기로: 목업 안에서 로그인하는 것처럼 보이게
+      const r = document.querySelector(".screen").getBoundingClientRect();
+      const bx = screenX + (outerWidth - innerWidth) / 2, by = screenY + (outerHeight - innerHeight);
+      const pop = open("about:blank", "kakao-login",
+        `popup,width=${Math.round(r.width)},height=${Math.round(r.height)},left=${Math.round(bx + r.left)},top=${Math.round(by + r.top)}`);
+      if (!pop) return note("팝업이 막혔사옵니다. 주소창 옆에서 팝업을 허용해 주시옵소서");
+      kpop = pop; ksheet.hidden = false;
+      if (user) await json("POST", "/auth/logout");
+      pop.location.href = "/auth/kakao?fresh";
+      note("카카오 로그인: 아이디·비밀번호 입력");
+      for (let t = 0; t < 600; t++) {
+        await sleep(500);
+        if (pop.closed) break;
+        let back = null;
+        // 카카오에서 돌아와 앱 첫 화면('/')에 닿으면 끝. 앱이 ?login= 꼬리를 곧바로 지우므로 주소 경로로 봄
+        try { back = pop.location.origin === location.origin && pop.location.pathname === "/"; } catch {}
+        if (back) { pop.close(); break; }
+      }
+      ksheet.hidden = true; kpop = null;
+      if (await refreshAcct()) { localStorage.setItem("gbg-entered", "1"); await load("/?nosplash#me"); mark(7); note(`카카오 로그인됨: ${user.nickname} 님`); }
+      else note("로그인을 마치지 않았사옵니다");
+    },
+    async logout() { await json("POST", "/auth/logout"); await refreshAcct(); await load("/?nosplash#route"); mark(2); note("로그아웃: 기록은 이 브라우저에 남고 내 정보 탭은 사라짐"); },
+    async cert() {
+      if (!(await refreshAcct())) return note("이수증은 로그인한 분만: '카카오 로그인'을 먼저 누르시옵소서");
+      await actions.finish(); await sleep(2600);
+      W().location.hash = "me"; await sleep(500);
+      q("#cert")?.scrollIntoView({ block: "center" }); mark(7); note("이수증: 열 곳을 모두 본 기록으로 만든 기념 증서");
+    },
   };
 
   // ── 동선 조작: 앱의 단추를 그대로 눌러 실제 동작을 보여 줌
@@ -237,22 +348,22 @@
       await onRoute(); const i = openIdx(), b = q("details[open] button.next");
       if (!b) return note("펼친 전각이 없사옵니다. 전각을 먼저 펼치시옵소서.");
       b.click(); await sleep(400);
-      if (q("#reward")?.open || !q("#done")?.hidden) { mark(5); note("행차를 마침"); }
-      else { mark(1); note(`${obj(STOPS[i].name)} 보고 다음 전각으로`); }
+      if (q("#reward")?.open || !q("#done")?.hidden) { mark(6); note("행차를 마침"); }
+      else { mark(2); note(`${obj(STOPS[i].name)} 보고 다음 전각으로`); }
     },
-    async skip() { await onRoute(); const i = openIdx(), b = q("details[open] .pass"); if (!b) return note("펼친 전각이 없사옵니다."); b.click(); mark(1); note(`${STOPS[i].name} 건너뜀 (끝에서 다시 고를 수 있음)`); },
+    async skip() { await onRoute(); const i = openIdx(), b = q("details[open] .pass"); if (!b) return note("펼친 전각이 없사옵니다."); b.click(); mark(2); note(`${STOPS[i].name} 건너뜀 (끝에서 다시 고를 수 있음)`); },
     async undo() { const b = q("#undo"); if (!b || q("#toast").hidden) return note("되돌릴 것이 없사옵니다."); b.click(); note("되돌림"); },
     async open() {
       await onRoute(); const k = Number(document.getElementById("stop").value), d = q(`details[data-i="${k}"]`);
       if (!d.open) d.querySelector("summary").click();
-      await sleep(500); mark(3); note(`${STOPS[k].name} 펼침: 찾아볼 것 · 보는 자리 · 이야기 · 출처`);
+      await sleep(500); mark(4); note(`${STOPS[k].name} 펼침: 찾아볼 것 · 보는 자리 · 이야기 · 출처`);
     },
-    async reset() { localStorage.removeItem("gbg-route"); localStorage.setItem("gbg-entered", "1"); await load("/?nosplash#route"); mark(1); note("본 곳 기록을 지우고 광화문부터"); },
+    async reset() { writeRoute({}); localStorage.setItem("gbg-entered", "1"); await load("/?nosplash#route"); mark(2); note("본 곳 기록을 지우고 광화문부터"); },
     async finish() {
       localStorage.setItem("gbg-entered", "1");
-      localStorage.setItem("gbg-route", JSON.stringify({ seen: [0, 1, 2, 3, 4, 5, 6, 7, 8], skipped: [], open: 9 }));
+      writeRoute({ seen: [0, 1, 2, 3, 4, 5, 6, 7, 8], open: 9 });
       await load("/?nosplash#route"); await sleep(600);
-      q("details[open] button.next")?.click(); mark(5); note("열 곳 완주: 교지 두루마리");
+      q("details[open] button.next")?.click(); mark(6); note("열 곳 완주: 교지 두루마리");
     },
   };
 
@@ -271,21 +382,21 @@
     if (g.cb) g.cb(g.last); else q("#locate")?.click();
   }
   const geo = {
-    async stand() { await onRoute(); const k = Number(document.getElementById("at").value); place(STOPS[k].view || STOPS[k].pos); mark(2); note(`${STOPS[k].name} 앞에 선 것으로: 가까운 전각 안내가 뜸`); },
-    async far() { await onRoute(); place([37.5704, 126.9768], 15); mark(2); note("궁 밖(광화문 광장 남쪽)에 선 것으로"); },
+    async stand() { await onRoute(); const k = Number(document.getElementById("at").value); place(STOPS[k].view || STOPS[k].pos); mark(3); note(`${STOPS[k].name} 앞에 선 것으로: 가까운 전각 안내가 뜸`); },
+    async far() { await onRoute(); place([37.5704, 126.9768], 15); mark(3); note("궁 밖(광화문 광장 남쪽)에 선 것으로"); },
     // 지금 펼친 전각까지, 앞 전각에서부터 실제 걷는 길을 따라 '나'를 옮김 (WALK[k-1]은 k-1 → k 구간)
     async walk() {
       await onRoute();
       const k = openIdx() ?? 1;
-      if (k === 0) { place(STOPS[0].pos); mark(2); return note("광화문 앞에서 출발"); }
-      mark(2); note(`${STOPS[k - 1].name} → ${STOPS[k].name} 걷는 중`);
+      if (k === 0) { place(STOPS[0].pos); mark(3); return note("광화문 앞에서 출발"); }
+      mark(3); note(`${STOPS[k - 1].name} → ${STOPS[k].name} 걷는 중`);
       for (const p of WALK[k - 1]) { place(p, 6); await sleep(140); }
-      mark(3); note(`${STOPS[k].name}에 다다름`);
+      mark(4); note(`${STOPS[k].name}에 다다름`);
     },
   };
 
   async function send() {
-    await tab("chat"); mark(4);
+    await tab("chat"); mark(5);
     if (!q("#away").hidden) return note("해설사 열쇠가 없어 '자리 비움' 화면이 보임 (.env의 GEMINI_API_KEY 필요)");
     q("#q").value = document.getElementById("ask").value; q("#form").requestSubmit();
     note("해설사에게 물음을 보냄");
@@ -298,12 +409,14 @@
     const me = ++run, alive = () => me === run;
     auto.setAttribute("aria-pressed", "true"); auto.firstChild.textContent = "자동 시연 멈추기";
     const seq = [
-      [() => scenes.intro(), 3400], [() => scenes.gate(), 1200],
+      [() => scenes.intro(), 3400], [() => scenes.login(), 2200], [() => scenes.gate(), 1200],
       [() => { document.getElementById("at").value = "0"; return geo.stand(); }, 2400],
       [() => actions.next(), 1800], [() => geo.walk(), 1200],
-      [() => { mark(3); note("흥례문 · 영제교: 물길 둑의 천록을 찾아보심"); }, 2400],
+      [() => { mark(4); note("흥례문 · 영제교: 물길 둑의 천록을 찾아보심"); }, 2400],
       [() => actions.next(), 1600], [() => send(), 4200], [() => actions.finish(), 3000],
     ];
+    // 로그인한 상태면 마지막에 내 정보 · 이수증까지
+    if (user) seq.push([() => { W().location.hash = "me"; mark(7); note("내 정보: 이수증이 생김"); }, 2000]);
     for (const [fn, wait] of seq) { if (!alive()) return; await fn(); await sleep(wait); }
     if (alive()) stopAuto();
   }
@@ -315,10 +428,27 @@
   for (const k of ["next", "skip", "undo", "open", "reset", "finish"]) bind(k, () => actions[k]());
   for (const k of ["stand", "far", "walk"]) bind(k, () => geo[k]());
   bind("send", send);
+  bind("home", () => home.back());
+  bind("kakao", () => home.kakao());
+  window.demoKakao = () => home.kakao(); // 폰 화면 안의 카카오 단추도 이 길로
+  bind("kfront", () => kpop?.focus());
+  bind("kcancel", () => { kpop?.close(); ksheet.hidden = true; });
+  bind("logout", () => home.logout());
+  bind("cert", () => { stopAuto(); home.cert(); });
+  // 앱 초기화는 계정 기록까지 지우므로 두 번 눌러야 실행
+  const wipeBtn = document.getElementById("wipe"), hint = document.getElementById("wipe-hint"), hintText = hint.textContent;
+  let armed = null;
+  const disarm = () => { clearTimeout(armed); armed = null; wipeBtn.classList.remove("armed"); wipeBtn.textContent = "앱 초기화"; hint.textContent = hintText; hint.classList.remove("warn"); };
+  bind("wipe", () => {
+    if (armed) { disarm(); return home.wipe(); }
+    wipeBtn.classList.add("armed"); wipeBtn.textContent = "한 번 더 누르면 초기화";
+    hint.textContent = user ? `${user.nickname} 님 계정의 행차 기록도 지워지고 로그아웃되옵니다.` : "이 브라우저의 행차 기록이 지워지옵니다.";
+    hint.classList.add("warn"); armed = setTimeout(disarm, 4000);
+  });
   bind("auto", () => (auto.getAttribute("aria-pressed") === "true" ? stopAuto() : autoplay()));
   bind("clean", () => document.body.classList.toggle("clean"));
   // 워크플로우 단계를 누르면 그 장면으로
-  const stepGo = [() => scenes.gate(), () => scenes.route(), () => geo.walk(), () => actions.open(), () => send(), () => actions.finish()];
+  const stepGo = [() => scenes.login(), () => scenes.gate(), () => scenes.route(), () => geo.walk(), () => actions.open(), () => send(), () => actions.finish(), () => scenes.me()];
   document.querySelectorAll("[data-step]").forEach((b) => b.addEventListener("click", () => { stopAuto(); stepGo[b.dataset.step](); }));
 
   const size = document.getElementById("size");
@@ -330,8 +460,8 @@
   addEventListener("keydown", (e) => {
     if (e.target.closest("select, input") || e.ctrlKey || e.metaKey || e.altKey) return;
     const map = { " ": () => auto.click(), h: () => document.body.classList.toggle("clean"), w: () => geo.walk(),
-      ArrowRight: () => actions.next(), ArrowLeft: () => actions.undo(),
-      1: () => scenes.intro(), 2: () => scenes.gate(), 3: () => scenes.route(), 4: () => scenes.chat(), 5: () => scenes.info() };
+      ArrowRight: () => actions.next(), ArrowLeft: () => actions.undo(), r: () => home.back(),
+      1: () => scenes.intro(), 2: () => scenes.login(), 3: () => scenes.gate(), 4: () => scenes.route(), 5: () => scenes.chat(), 6: () => scenes.info(), 7: () => scenes.me() };
     const fn = map[e.key.length === 1 ? e.key.toLowerCase() : e.key];
     if (fn) { e.preventDefault(); fn(); }
   });
