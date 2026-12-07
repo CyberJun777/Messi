@@ -1,0 +1,1080 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>궁금하궁 · 경복궁 안내</title>
+  <!-- 탭 아이콘: 옻칠 현판에 금빛 '궁' (없으면 브라우저가 /favicon.ico를 찾다 404) -->
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%233a2e22'/%3E%3Crect x='3' y='3' width='26' height='26' fill='%2315120f' stroke='%23c9a24b'/%3E%3Ctext x='16' y='23' font-size='18' text-anchor='middle' fill='%23c9a24b' font-family='serif'%3E%EA%B6%81%3C/text%3E%3C/svg%3E">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <!-- 한자가 조선궁서체에 없을 때만 쓰는 대체 글꼴 -->
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@900&display=swap">
+  <!-- 입궐 뒤 정보 글 글꼴(@import는 스타일 맨 앞이어야 해서 link로 부름) -->
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+  <style>
+    /* 현판과 사극 자막: 한낮 궁궐 마당의 회벽 위에 옻칠 현판을 건다.
+       주칠(--dan)은 누를 수 있는 것에만 쓴다. 모서리는 직각. */
+    /* 앱 전체 글꼴: 조선궁서체(조선일보 전용서체, 무료 배포본을 그대로 씀). 굵기는 보통 하나뿐 */
+    @font-face { font-family: "JoseonPalace"; src: url("https://cdn.jsdelivr.net/gh/projectnoonnu/noonfonts_20-04@1.0/ChosunGs.woff") format("woff"); font-weight: normal; font-display: swap; }
+    /* 입궐 뒤 정보 글: Pretendard. 궁서체는 현판·제목·자막·스플래시·로그인에만 남김 */
+    /* 로그인 버튼 영역만: 조선굴림체(같은 조선일보 무료 서체) */
+    @font-face { font-family: "JoseonGulim"; src: url("https://cdn.jsdelivr.net/gh/projectnoonnu/noonfonts_20-04@1.0/ChosunGu.woff") format("woff"); font-weight: normal; font-display: swap; }
+    :root {
+      color-scheme: light;
+      --wall: #e6e8e5; --pane: #f3f4f2; --ink: #1c1917; --muted: #59524a; --line: #cfc9bd;
+      --lacquer: #15120f; --frame: #3a2e22; --gold: #c9a24b; --hanji: #f1ead7;
+      --dan: #8e2a1f; --dan-dark: #6f1f16; --band: #2a2420;
+      --brush: "JoseonPalace", "Noto Serif KR", serif;
+      --hanja: "JoseonPalace", "Noto Serif KR", serif;
+      --sans: "Pretendard Variable", Pretendard, -apple-system, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
+    }
+    /* 굵은 글씨를 브라우저가 억지로 만들지 않게(조선궁서체는 굵기가 하나) */
+    html { font-synthesis: none; }
+    .leaflet-container { font-family: var(--sans); }
+    * { box-sizing: border-box; }
+    ::selection { background: var(--gold); color: var(--lacquer); }
+    [hidden] { display: none !important; }
+    body {
+      margin: 0; height: 100vh; height: 100dvh; display: flex; flex-direction: column;
+      font: 400 1rem/1.65 var(--sans); color: var(--ink); background: var(--wall);
+      word-break: keep-all; overflow-wrap: anywhere; /* 한국어 낱말 중간에서 줄이 끊기지 않게 */
+      accent-color: var(--dan); caret-color: var(--dan);
+    }
+    header, main, nav { width: 100%; max-width: 640px; margin: 0 auto; }
+    .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+    :focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
+    a { color: var(--dan); text-underline-offset: 3px; }
+    h1, h2, h3 { font-family: var(--brush); font-weight: 400; margin: 0; text-wrap: balance; }
+
+    /* 버튼: 주칠 판(주된 행동), 먹 테두리(보조), 둥근 알약 없음 */
+    button { font: inherit; cursor: pointer; min-height: 44px; padding: 10px 16px; border-radius: 2px; }
+    button.primary { background: var(--dan); color: #fff; border: 0; font-weight: 700; }
+    button.primary:active { background: var(--dan-dark); }
+    button.secondary { background: var(--pane); color: var(--ink); border: 1px solid var(--ink); }
+    button:disabled { opacity: .5; cursor: default; }
+
+    header { height: 44px; padding: 0 16px; display: flex; justify-content: space-between; align-items: center; border-bottom: 2px solid var(--ink); }
+    header h1 { font-size: 1.5rem; line-height: 1; letter-spacing: .04em; }
+    header a { font-size: .875rem; color: var(--ink); padding: 12px 4px; }
+    body.on-login header, body.on-login nav { display: none; }
+    main { flex: 1; overflow-y: auto; padding: 12px 16px 24px; }
+
+    /* 현판: 옻칠 판, 두 겹 금선, 아래 주칠 기둥 한 쌍 */
+    .plaque { position: relative; background: var(--lacquer); color: var(--gold); text-align: center;
+              border: 6px solid var(--frame); box-shadow: inset 0 0 0 3px var(--lacquer), inset 0 0 0 4px var(--gold), 0 10px 18px -12px rgba(21, 18, 15, .6); }
+    /* 궁궐 지붕: 용마루, 끝이 들린 기와지붕(처마 곡선), 막새 줄, 그 아래 단청 띠. 현판보다 넓게 얹음 */
+    .sign::before { content: ""; display: block; aspect-ratio: 300 / 96; margin: 0 -10% -1px; background: center / 100% 100% no-repeat url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 300 96'%3E%3Cdefs%3E%3Cpattern id='g' width='9' height='96' patternUnits='userSpaceOnUse'%3E%3Crect width='9' height='96' fill='%234d535b'/%3E%3Crect width='3' height='96' fill='%23383c43'/%3E%3C/pattern%3E%3Cpattern id='d' x='4' width='16' height='96' patternUnits='userSpaceOnUse'%3E%3Ccircle cx='8' cy='80' r='4' fill='%23e0892b'/%3E%3Ccircle cx='8' cy='80' r='1.6' fill='%23f4d27a'/%3E%3C/pattern%3E%3C/defs%3E%3Crect x='42' y='62' width='216' height='34' fill='%232e6b55'/%3E%3Crect x='42' y='62' width='216' height='34' fill='url(%23d)'/%3E%3Crect x='42' y='92' width='216' height='4' fill='%238e2a1f'/%3E%3Cpath d='M2 56C30 52 52 36 66 20H234C248 36 270 52 298 56Q150 88 2 56Z' fill='url(%23g)'/%3E%3Cpath d='M2 56Q150 88 298 56' fill='none' stroke='%236c727a' stroke-width='5'/%3E%3Cpath d='M2 56Q150 88 298 56' fill='none' stroke='%239aa0a7' stroke-width='5' stroke-linecap='round' stroke-dasharray='0 9'/%3E%3Crect x='60' y='11' width='180' height='11' fill='%232b2e33'/%3E%3Cpath d='M52 24L56 4L70 9V24ZM248 24L244 4L230 9V24Z' fill='%232b2e33'/%3E%3C/svg%3E"); }
+    .pillars { display: flex; justify-content: space-between; padding: 0 12%; height: 18px; }
+    .pillars i { width: 12px; background: var(--dan); }
+
+    /* 스플래시 */
+    #splash { position: fixed; inset: 0; z-index: 3000; display: grid; place-items: center; text-align: center;
+              background: var(--wall); overflow: hidden; transition: opacity .4s ease-out; }
+    #splash.out { opacity: 0; pointer-events: none; }
+    #splash .sign { width: min(300px, 80vw); transform-origin: 50% 0; animation: hang .9s cubic-bezier(.2, 1.5, .4, 1) both; }
+    #splash .plaque { padding: 26px 12px 22px; }
+    #splash .t { margin: 0; font: 400 3rem/1 var(--brush); letter-spacing: .06em; }
+    #splash .t span { display: inline-block; animation: sp-pop .45s cubic-bezier(.34, 1.56, .64, 1) both, sp-jolt .5s ease-in-out; animation-delay: .45s, 1.3s; }
+    #splash .t span:nth-child(2) { animation-delay: .55s, 1.4s; }
+    #splash .t span:nth-child(3) { animation-delay: .65s, 1.5s; }
+    #splash .t span:nth-child(4) { animation-delay: .75s, 1.6s; }
+    #splash .skip { position: absolute; left: 0; right: 0; bottom: 28px; margin: 0; font-size: .875rem; color: var(--muted); }
+    #splash .s { margin: 14px 0 0; font-size: .9375rem; color: var(--muted); animation: sp-rise .5s .95s cubic-bezier(.16, 1, .3, 1) both; }
+    /* 왕이 먼저, 궁녀·신하·강아지가 뒤따라 왼→오로 달려 나갔다가, 좌우를 뒤집어 로고 위로 왼쪽 위까지 되돌아감 */
+    #splash .run { position: absolute; left: 0; top: calc(50% + 175px); display: flex; align-items: flex-end; gap: 2px;
+                   transform: translateX(calc(-100% - 170px)); }
+    #splash .king { animation: sp-loop 3s 1s linear forwards; }
+    #splash .crew { animation: sp-loop 3.7s 1.35s linear forwards; }
+    #splash .flip { display: block; position: relative; animation: sp-face 3s 1s linear forwards; }
+    #splash .crew .flip { animation-duration: 3.7s; animation-delay: 1.35s; }
+    #splash .run img { display: block; height: auto; }
+    #splash .bob { transform-origin: 50% 100%; animation: sp-bob .24s ease-in-out infinite alternate; }
+    /* crew 자식 순서: 말풍선 2개, 궁녀, 신하, 강아지 */
+    #splash .crew .flip:nth-child(4) img { animation-duration: .17s; animation-delay: -.08s; }
+    #splash .crew .flip:nth-child(5) img { animation-duration: .14s; margin-left: 4px; }
+    #splash .puff { position: absolute; left: -4px; bottom: 2px; width: 14px; height: 14px; border-radius: 50%; background: #c8c2b6; animation: sp-puff .4s ease-out infinite; }
+    #splash .puff:nth-child(2) { bottom: 14px; animation-delay: .13s; }
+    #splash .puff:nth-child(3) { bottom: 6px; animation-delay: .26s; }
+    /* 외침은 발밑에: 위에 두면 '걷다가 궁금하면…' 글귀를 가림 */
+    #splash .shout { position: absolute; bottom: -34px; left: 0; padding: 3px 10px; background: var(--band); color: var(--hanji);
+                     font: 400 .875rem var(--brush); white-space: nowrap; animation: sp-shake .12s ease-in-out infinite alternate; }
+    #splash .shout.b { left: 120px; bottom: -40px; animation-delay: -.06s; }
+    @keyframes hang { 0% { transform: translateY(-120%) rotate(-8deg); } 60% { transform: translateY(0) rotate(3deg); } 100% { transform: none; } }
+    @keyframes sp-loop { 0% { transform: translateX(calc(-100% - 170px)); } 48% { transform: translateX(100vw); }
+                         52% { transform: translate(100vw, -470px); } 100% { transform: translate(calc(-100% - 170px), -560px); } }
+    @keyframes sp-face { 0%, 50% { transform: none; } 50.1%, 100% { transform: scaleX(-1); } }
+    @keyframes sp-bob { from { transform: rotate(-3deg); } to { transform: translateY(-9px) rotate(5deg); } }
+    @keyframes sp-puff { from { transform: scale(.4); opacity: .9; } to { transform: translateX(-26px) scale(1.4); opacity: 0; } }
+    @keyframes sp-shake { to { transform: translate(2px, -2px) rotate(2deg); } }
+    @keyframes sp-pop { from { transform: scale(0) translateY(16px); opacity: 0; } }
+    @keyframes sp-jolt { 25% { transform: translateY(-10px) rotate(-12deg); } 55% { transform: translateY(3px) rotate(8deg); } 80% { transform: rotate(-3deg); } }
+    @keyframes sp-rise { from { opacity: 0; transform: translateY(10px); } }
+
+    /* 입궐 전환: 3D 대궐 문(문틀 그림 + 문짝 두 짝)이 보는 쪽으로 열리고, 흰 빛이 차올랐다 걷히며 동선이 드러남 */
+    #gate { position: fixed; inset: 0; z-index: 2500; background: var(--wall); overflow: hidden; }
+    #gate .stage { position: absolute; top: 0; left: 50%; height: 100%; aspect-ratio: 780 / 1386; transform: translateX(-50%); perspective: 1200px; }
+    #gate .gate-hint { position: absolute; z-index: 4; left: 0; right: 0; bottom: 24px; margin: 0; text-align: center; font: 400 .9375rem var(--brush); color: var(--muted); }
+    #gate .frame { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 2; }
+    /* 문 자리(문틀 그림에서 잰 값): 좌우 20.4%, 위 45.4%, 아래 17.9% */
+    #gate .doorway { position: absolute; left: 20.4%; right: 20.4%; top: 45.4%; bottom: 17.9%; display: flex; z-index: 1; transform-style: preserve-3d; }
+    #gate .doorway.front { z-index: 3; } /* 문짝은 문틀 앞: 열릴 때 기둥 앞으로 젖혀지는 모습이 보이게 */
+    #gate .light { position: absolute; inset: 0; background: #fff; opacity: 0; transition: opacity .5s .3s, box-shadow 1.2s .5s ease-out; }
+    #gate .door { flex: 1; min-width: 0; height: 100%; transition: transform 1.6s .15s cubic-bezier(.45, 0, .25, 1); }
+    #gate .door.l { transform-origin: 0 50%; } #gate .door.r { transform-origin: 100% 50%; }
+    #gate.open .door.l { transform: rotateY(-100deg); }
+    #gate.open .door.r { transform: rotateY(100deg); }
+    #gate.open .light { opacity: 1; box-shadow: 0 0 70px 36px #fff; }
+    #gate.open { animation: through .8s 1.45s cubic-bezier(.5, 0, .75, 0) forwards, gone 0s 2.1s forwards; transform-origin: 50% 60%; }
+    @keyframes through { to { transform: scale(2.4); } }
+    @keyframes gone { to { visibility: hidden; } }
+    #flash { position: fixed; inset: 0; z-index: 2600; background: #fff; opacity: 0; pointer-events: none; }
+    #gate.open + #flash { animation: flash 1.6s 1.55s ease-in-out forwards; }
+    @keyframes flash { 0% { opacity: 0; } 30%, 55% { opacity: 1; } 100% { opacity: 0; } }
+
+    /* 로그인 (화면과 흐름만, 실제 인증은 아직 없음) */
+    body.on-login main { padding: 0; }
+    #splash, #login { font-family: var(--brush); font-size: 1.0625rem; } /* 입궐 전 화면은 궁서체 그대로 */
+    #login:not([hidden]) { min-height: 100%; display: flex; flex-direction: column; gap: 28px; padding: 32px 20px 20px; }
+    #login .intro { flex: 1; display: grid; align-content: center; gap: 20px; }
+    #login .sign { width: min(300px, 82%); margin: 0 auto; }
+    #login .plaque { padding: 24px 12px 20px; }
+    #login h2 { font-size: 2.75rem; line-height: 1; letter-spacing: .06em; color: var(--gold); }
+    #login .lede { margin: 0 auto; max-width: 19rem; text-align: center; font-size: 1.0625rem; text-wrap: balance; }
+    .login-actions { display: flex; flex-direction: column; gap: 10px; font-family: "JoseonGulim", var(--sans); }
+    .login-actions button { font-family: inherit; }
+    .sns { display: flex; align-items: center; justify-content: center; gap: 10px; width: 100%; font-weight: 700; border: 1px solid #c4c0b8; background: #fff; color: #1f1f1f; }
+    .sns.kakao { background: #fee500; border-color: #fee500; color: rgba(0, 0, 0, .85); }
+    #guest { width: 100%; min-height: 56px; font-size: 1.125rem; }
+    /* 아직 안 되는 간편 로그인은 한 단 낮춰 작게: 첫 결정에서 되는 길이 먼저 보이게 */
+    .sns-note { margin: 6px 0 0; font-size: .8125rem; color: var(--muted); text-align: center; text-wrap: balance; }
+    .sns { min-height: 44px; font-size: .9375rem; }
+    #login-msg { margin: 0; padding: 10px 14px; background: var(--band); color: var(--hanji); font-size: .9375rem; }
+    #login-msg:empty { display: none; }
+
+    /* 동선: 위에 행차 진행 띠, 펼친 전각은 현판으로 걸리고, 나머지는 번호표 목록 */
+    .stick { position: sticky; top: -12px; z-index: 1002; /* 붙어 다니는 '다음' 단추(1001)보다 위: 진행 띠를 덮지 않게 */ margin: -12px -16px 14px; padding: 12px 16px 10px; background: var(--wall); border-bottom: 1px solid var(--line); }
+    .progress { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+    .progress h2 { font-size: 1.5rem; }
+    .progress small { font-size: .9375rem; color: var(--muted); }
+    .progress b { color: var(--ink); font-size: 1.125rem; }
+    .bar { height: 4px; margin-top: 6px; background: var(--line); }
+    .bar div { height: 100%; width: 0; background: var(--gold); transition: width .3s; }
+    /* 남은 전각: 상자 없이 괘선으로 나눈 장부. 틀을 두른 것은 현판 하나뿐 */
+    ol { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; border-top: 1px solid var(--line); }
+    details { scroll-margin-top: 8px; }
+    li:has(details:not([open])) { border-bottom: 1px solid var(--line); }
+    summary { list-style: none; display: flex; gap: 14px; align-items: center; min-height: 56px; padding: 8px 2px; cursor: pointer; }
+    summary::-webkit-details-marker { display: none; }
+    summary b { display: block; font: 400 1.25rem/1.3 var(--brush); }
+    summary small { display: block; color: var(--muted); font-size: .875rem; }
+    /* 번호: 상태를 색이 아니라 모양으로. 남은 곳은 먹 숫자만, 본 곳은 먹으로 채운 칸 안의 숫자, 지금은 현판 안의 금빛 번호 */
+    .num { flex: none; width: 32px; height: 32px; display: grid; place-items: center; font-size: 1.125rem; color: var(--ink); }
+    .seen .num { background: var(--ink); color: var(--pane); font-size: .9375rem; }
+    /* 건너뛴 곳: 점선 칸에 그은 숫자. 안 간 곳(맨 숫자)과 모양으로 구분 */
+    .skipped .num { border: 1px dashed var(--muted); color: var(--muted); text-decoration: line-through; }
+    details.seen[open] .plaque .ko::after { content: " · 보았노라"; font-size: .8em; color: var(--gold); }
+    .seen summary b { color: var(--muted); }
+    .seen:not([open]) summary small { display: none; }
+    /* 펼친 전각 = 현판 */
+    summary .row { display: contents; }
+    details[open] summary { display: block; padding: 0; border: 0; background: none; }
+    details[open] summary .row { display: none; }
+    summary .plaque { display: none; }
+    details[open] summary .plaque { display: block; padding: 18px 12px 14px; transform-origin: 50% 0; animation: hang .6s cubic-bezier(.2, 1.4, .4, 1); }
+    .plaque .hj { display: block; font: 900 clamp(3.5rem, 16vw, 5rem)/1.1 var(--hanja); letter-spacing: .08em; }
+    .plaque .hj2 { display: block; margin-top: 2px; font: 900 1.375rem/1.2 var(--hanja); letter-spacing: .3em; opacity: .8; } /* 두 건물을 묶은 곳의 둘째 이름 */
+    .plaque .ko { display: block; margin-top: 6px; font: 400 1.125rem/1.2 var(--brush); color: var(--hanji); }
+    .plaque .ko em { font-style: normal; color: var(--gold); margin-right: 8px; font-family: var(--sans); font-weight: 700; font-size: .9375rem; }
+    details[open] summary .pillars { display: flex; }
+    summary .pillars { display: none; }
+    .body { padding: 0 0 12px; }
+    /* 사극 자막 띠: 가운데 맞춘 한 줄 자막, 찾을 것만 금빛으로 */
+    .find { font-family: var(--brush); margin: 0 0 12px; padding: 14px 16px; background: var(--band); color: var(--hanji); text-align: center; font-size: 1.3125rem; line-height: 1.5; text-wrap: balance; }
+    .find b { font-weight: 400; color: var(--gold); }
+    .body > p { margin: 0 0 12px; }
+    /* 전각 설명: 한지 빛 상자에 담아 글 덩어리가 반듯하게 보이게 */
+    .desc { margin: 0 0 12px; padding: 12px 16px 14px; background: var(--pane); border: 1px solid var(--line); }
+    .desc .lbl { display: block; margin-bottom: 6px; padding-bottom: 6px; border-bottom: 1px solid var(--line); font-size: .8125rem; font-weight: 700; color: var(--dan); letter-spacing: .04em; }
+    .desc p { margin: 0; line-height: 1.7; }
+    .mapslot { margin: 0 0 12px; }
+    .actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    /* 다음 행차: 펼친 전각을 읽는 내내 아래 탭 바로 위에 붙어 엄지가 닿게 */
+    .body > .next { position: sticky; bottom: -16px; /* main 아래 여백을 먹고 탭에 바짝 붙게 */ z-index: 1001; display: block; width: 100%; margin-top: 8px; min-height: 52px; font-size: 1.0625rem;
+                    box-shadow: 0 -8px 0 var(--wall), 0 8px 0 var(--wall); }
+    /* 큰 단추 하나가 '본 곳으로 적기 + 다음으로'를 함께 하므로, 윗줄에 그 뜻을 적어 둠 */
+    .actions { margin-bottom: 12px; }
+    .hint { display: none; margin: 0 0 12px; font-size: .875rem; color: var(--muted); }
+    #stops.fresh .hint { display: block; }
+    body.away .ask { display: none; } /* 해설사가 없으면 물으러 가는 길을 닫음 */
+    body.away .actions { grid-template-columns: 1fr; }
+    body.away nav a[href="#chat"] { position: relative; }
+    body.away nav a[href="#chat"]::after { content: "쉬는 중"; position: absolute; top: 6px; left: calc(50% + 14px); font-size: .6875rem; line-height: 1; } /* 아이콘 옆 꼬리표: 탭 글자 줄은 그대로 */
+    .leaflet-tile-pane { filter: grayscale(.55) contrast(.92); } /* 지도 바탕은 한 발 물러서게: 붉은 동선과 번호가 먼저 보이게 */
+    .next small { display: block; font-size: .8125rem; font-weight: 400; opacity: .9; }
+    .done { margin-top: 14px; padding: 16px; background: var(--band); color: var(--hanji); }
+    .done p { margin: 0 0 6px; }
+    .done b { font: 400 1.375rem var(--brush); color: var(--gold); }
+    .done-row { display: flex; align-items: center; gap: 14px; }
+    .done .seal { width: 56px; height: 56px; font-size: 1.05rem; border-color: var(--gold); color: var(--gold); background: none; }
+    .done .linkish { color: var(--gold); }
+    .done .btns a.secondary { background: none; color: var(--hanji); border-color: var(--gold); }
+    .sns[aria-disabled="true"] { opacity: .8; }
+    .sns small { font-size: .75rem; font-weight: 400; }
+    #offline { margin: 0; padding: 6px 16px; background: var(--dan); color: #fff; font-size: .875rem; text-align: center; }
+
+    /* 순행 완수 교지: 열 곳을 다 보면 두루마리가 펼쳐지고 어보(붉은 도장)가 쾅 찍힘 */
+    #reward { border: 0; padding: 0; background: none; width: min(340px, 92vw); max-width: none; overflow: visible; }
+    #reward::backdrop { background: rgba(21, 18, 15, .66); }
+    .gyoji { background: var(--hanji); color: var(--ink); padding: 24px 22px 20px; text-align: center;
+             border-block: 14px solid var(--frame); box-shadow: inset 0 3px 0 var(--gold), inset 0 -3px 0 var(--gold), 0 24px 40px -18px #000;
+             animation: unroll .8s cubic-bezier(.2, .9, .3, 1) both; }
+    @keyframes unroll { from { clip-path: inset(0 0 100% 0); } }
+    .gyoji .lbl { margin: 0; font: 400 1rem var(--hanja); color: var(--dan); letter-spacing: .4em; }
+    .gyoji h2 { margin: 4px 0 8px; font-size: 1.75rem; }
+    .gyoji img { display: block; height: 120px; width: auto; margin: 0 auto 8px; }
+    .gyoji p { margin: 0; text-wrap: balance; }
+    .gyoji p b { color: var(--dan); }
+    .gyoji .foot { display: flex; align-items: center; justify-content: space-between; margin-top: 14px; }
+    .gyoji .date { color: var(--muted); font-size: .875rem; }
+    .gyoji button { width: 100%; margin-top: 16px; }
+    .seal { display: inline-grid; grid-template-columns: 1fr 1fr; place-items: center; flex: none; width: 72px; height: 72px; padding: 4px;
+            border: 3px solid var(--dan); color: var(--dan); background: rgba(142, 42, 31, .07); font: 400 1.35rem/1 var(--hanja); transform: rotate(-8deg); }
+    .gyoji .seal { animation: stamp .4s .8s cubic-bezier(.3, 1.6, .5, 1) both; }
+    @keyframes stamp { from { opacity: 0; transform: rotate(-8deg) scale(2.6); } }
+    @media (prefers-reduced-motion: reduce) { .gyoji, .gyoji .seal { animation: none; } }
+    .linkish { background: none; border: 0; padding: 12px 0; min-height: 0; color: var(--muted); text-decoration: underline; font-size: .875rem; }
+    #toast { position: fixed; z-index: 2000; left: 16px; right: 16px; top: 56px; /* 위쪽: 아래는 '다음' 단추가 붙었다 떨어졌다 해서 어디서든 가림 */ max-width: 608px; margin: 0 auto;
+             display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 10px 14px; background: var(--band); color: var(--hanji); }
+    #toast button { background: none; border: 0; padding: 6px 4px; color: var(--gold); font-weight: 700; text-decoration: underline; }
+
+    /* 지도 */
+    .mapbox { position: relative; height: clamp(150px, 21dvh, 200px); border: 1px solid var(--ink); }
+    .mapbox.big { height: clamp(240px, 50dvh, 460px); }
+    #map { height: 100%; background: #dfddd6; }
+    /* 오른쪽 위: 아래쪽은 붙어 있는 '다음' 단추에 가려지고, 출처 표기(오른쪽 아래)도 피해야 함 */
+    .mapctl { position: absolute; z-index: 1000; right: 8px; top: 8px; display: flex; gap: 6px; }
+    .mapctl button { min-height: 44px; padding: 6px 12px; font-size: .875rem; }
+    /* 확대 단추는 지도를 키웠을 때만, 손가락 크기로 (작은 지도에선 두 손가락으로 벌려 확대) */
+    .mapbox:not(.big) .leaflet-control-zoom { display: none; }
+    .mapbox .leaflet-control-zoom a { width: 44px; height: 44px; line-height: 44px; }
+    /* 번호 칸 모양의 뜻 */
+    .mapbox.big .legend { top: 108px; bottom: auto; } /* 키운 지도에선 왼쪽 위가 확대 단추 자리: 그 아래로 (아래쪽은 '다음' 단추에 가림) */
+    .legend { position: absolute; z-index: 1000; left: 8px; bottom: 22px; /* 출처 표기 위, 오른쪽 위 단추와 안 겹치게 */ margin: 0; padding: 3px 8px; display: flex; align-items: center; gap: 4px;
+              background: var(--pane); border: 1px solid var(--line); font-size: .75rem; pointer-events: none; }
+    .legend i { width: 12px; height: 12px; border: 2px dashed var(--ink); }
+    .legend i + i, .legend span + i { margin-left: 6px; }
+    .legend .l2 { border-style: solid; background: var(--ink); }
+    .legend .l3 { border: 2px solid var(--gold); background: var(--lacquer); }
+    .legend .l4 { border-style: dotted; border-color: var(--muted); }
+    #locmsg .near { display: block; width: 100%; margin: 6px 0 2px; min-height: 44px; }
+    #away { margin: 0 0 8px; }
+    #away a { flex: 1; justify-content: center; min-height: 52px; }
+    #locmsg { margin: 0 0 6px; font-size: .875rem; color: var(--muted); }
+    #locmsg:empty { display: none; }
+    .pin { display: grid; place-items: center; }
+    .pin span { display: grid; place-items: center; width: 28px; height: 28px; background: var(--pane); color: var(--ink);
+                border: 2px dashed var(--ink); font: 700 12px var(--sans); }
+    .pin.seen span { border-style: solid; background: var(--ink); color: var(--pane); }
+    .pin.skipped span { border-style: dotted; color: var(--muted); text-decoration: line-through; }
+    .pin.on span { border: 2px solid var(--gold); background: var(--lacquer); color: var(--gold); width: 32px; height: 32px; }
+    .arrow i { display: block; width: 0; height: 0; margin: 0 auto; border-top: 6px solid transparent; border-bottom: 6px solid transparent; border-left: 11px solid var(--dan); }
+    /* 내 위치: 아래 끝이 실제 위치를 가리키는 주칠 물방울 */
+    .me span { display: grid; place-items: center; width: 30px; height: 30px; border-radius: 50% 50% 50% 0; transform: rotate(-45deg);
+               background: var(--dan); border: 2px solid #fff; box-shadow: 0 2px 6px rgba(0, 0, 0, .35); }
+    .me b { transform: rotate(45deg); color: #fff; font-size: 12px; }
+
+    /* 해설사 */
+    #chat:not([hidden]) { display: flex; flex-direction: column; height: 100%; }
+    .screen-h { font-size: 1.5rem; padding-bottom: 8px; border-bottom: 1px solid var(--line); }
+    /* 해설사는 신하 캐릭터가 맡음 */
+    .chat-head { display: flex; align-items: flex-end; gap: 10px; padding-bottom: 6px; border-bottom: 1px solid var(--line); }
+    .chat-head h2 { font-size: 1.5rem; padding-bottom: 6px; }
+    .chat-head img { flex: none; display: block; height: 66px; width: auto; }
+    #login .mascot { display: block; margin: -4px auto 0; height: 130px; width: auto; }
+    .ctx { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px; margin-top: 10px; padding: 8px 12px; background: var(--band); color: var(--hanji); font-size: .875rem; }
+    .ctx a { flex: none; color: var(--gold); }
+    #log { flex: 1; overflow-y: auto; display: flex; flex-direction: column; gap: 10px; padding: 14px 0; }
+    .msg { padding: 10px 14px; max-width: 86%; white-space: pre-wrap; overflow-wrap: anywhere; }
+    .user { align-self: flex-end; background: var(--ink); color: var(--pane); }
+    .bot { align-self: flex-start; background: var(--pane); border-left: 0; border: 1px solid var(--line); }
+    .pending { color: var(--muted); }
+    .err { align-self: flex-start; background: #f6e3df; color: #6f1f16; border: 1px solid #d9a79d; }
+    .err a { display: block; margin-top: 6px; color: #6f1f16; }
+    .err button { display: block; margin-top: 8px; min-height: 40px; padding: 6px 12px; background: #fff; color: #6f1f16; border: 1px solid #6f1f16; }
+    .chips { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; }
+    .chip { min-height: 44px; padding: 6px 12px; background: var(--pane); color: var(--ink); border: 1px solid var(--line); font-size: .9375rem; }
+    form { display: flex; gap: 8px; }
+    input { flex: 1; min-width: 0; min-height: 48px; padding: 10px 12px; font: inherit; font-size: 1rem; color: inherit; background: #fff; border: 1px solid var(--ink); border-radius: 2px; }
+    input::placeholder { color: var(--muted); }
+
+    /* 관람 정보: 괘선으로 나눈 항목 */
+    .sect { padding: 16px 0; border-bottom: 1px solid var(--line); }
+    .sect h3 { font-size: 1.25rem; margin-bottom: 6px; display: flex; align-items: center; gap: 8px; }
+    /* 아이콘: 굵고 둥근 선에 한 부분만 꽉 칠한 귀여운 선+면 혼합(직접 그림) */
+    .ic { width: 24px; height: 24px; flex: none; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+    .sect p { margin: 0; }
+    .sect ul { margin: 0; padding-left: 18px; }
+    .sect li + li { margin-top: 4px; }
+    .sect.key { margin-top: 12px; padding: 16px; background: var(--band); color: var(--hanji); border: 0; }
+    .sect.key h3 { color: var(--gold); }
+    .btns { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+    .btns a { display: inline-flex; align-items: center; min-height: 44px; padding: 8px 14px; text-decoration: none; font-weight: 700; }
+    .btns a.primary { background: var(--dan); color: #fff; }
+    .btns a.secondary { background: var(--pane); color: var(--ink); border: 1px solid var(--ink); }
+    .muted { color: var(--muted); font-size: .9375rem; }
+
+    nav { display: grid; grid-template-columns: repeat(3, 1fr); border-top: 2px solid var(--ink); background: var(--pane); }
+    nav a { min-height: 60px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; color: var(--muted); text-decoration: none; font-size: .9375rem; }
+    nav a[aria-current="page"] { color: var(--ink); font-weight: 700; box-shadow: inset 0 4px 0 var(--dan); }
+
+    /* ── 현대식 틀 ─────────────────────────────────────────────
+       현판·자막 띠·궁서체(정체성)는 각진 그대로 두고, 그 바깥 틀(단추·탭·상자·지도·말풍선)만
+       둥근 모서리, 부드러운 그림자, 반투명 머리띠, 떠 있는 탭으로 요즘 앱의 손맛을 줌 */
+    :root {
+      --r: 14px; --r-btn: 12px; --r-pill: 999px;
+      --lift: 0 1px 2px rgba(21, 18, 15, .06), 0 8px 24px -12px rgba(21, 18, 15, .28);
+      --lift-hi: 0 2px 6px rgba(21, 18, 15, .08), 0 16px 36px -14px rgba(21, 18, 15, .38);
+      --glass: color-mix(in srgb, var(--wall) 78%, transparent);
+    }
+    button, .btns a { border-radius: var(--r-btn); transition: transform .18s cubic-bezier(.2, .8, .2, 1), background-color .18s, box-shadow .18s; }
+    button:active, .btns a:active { transform: scale(.98); }
+    button.primary, .btns a.primary { box-shadow: 0 6px 16px -8px rgba(142, 42, 31, .65); }
+    button.secondary, .btns a.secondary { border-color: var(--line); background: #fff; }
+    /* 붙어 다니는 큰 단추: 위로는 벽빛으로 부드럽게 흐려 뒤 내용을 덮고(둥근 귀퉁이 틈 없이), 아래는 벽빛으로 막음 */
+    .body > .next { border-radius: 16px; box-shadow: 0 8px 18px -8px rgba(142, 42, 31, .55), 0 -12px 14px 4px var(--wall), 0 14px 0 6px var(--wall); }
+
+    /* 머리띠: 반투명 유리, 굵은 먹줄 대신 머리카락 줄 */
+    header { position: relative; z-index: 1003; border-bottom: 1px solid var(--line); background: var(--glass); backdrop-filter: saturate(1.4) blur(14px); -webkit-backdrop-filter: saturate(1.4) blur(14px); }
+    .stick { border-bottom: 0; }
+    .bar { height: 6px; border-radius: var(--r-pill); overflow: hidden; }
+    .bar div { border-radius: var(--r-pill); }
+
+    /* 아래 탭: 화면 아래에 떠 있는 알약 막대, 지금 탭은 연한 주칠 알약 */
+    nav { width: calc(100% - 24px); max-width: 616px; margin: 0 auto calc(10px + env(safe-area-inset-bottom)); padding: 6px; gap: 4px;
+          border: 1px solid color-mix(in srgb, var(--line) 70%, transparent); border-radius: 22px; background: color-mix(in srgb, #fff 82%, transparent);
+          backdrop-filter: saturate(1.4) blur(14px); -webkit-backdrop-filter: saturate(1.4) blur(14px); box-shadow: var(--lift-hi); }
+    nav a { min-height: 52px; border-radius: 16px; transition: background-color .2s, color .2s; }
+    nav a[aria-current="page"] { box-shadow: none; color: var(--dan); background: color-mix(in srgb, var(--dan) 10%, transparent); }
+
+    /* 장부 목록: 괘선은 두되, 행은 손가락이 닿는 둥근 칸 */
+    summary { border-radius: var(--r-btn); padding: 8px 10px; transition: background-color .18s; }
+    li:has(details:not([open])) summary:hover { background: var(--pane); }
+    .num { border-radius: 9px; }
+    .skipped .num { border-radius: 9px; }
+
+    /* 상자들: 둥글게, 테두리 대신 그림자로 띄움 */
+    .desc { border: 0; border-radius: var(--r); background: #fff; box-shadow: var(--lift); }
+    .mapbox { border: 0; border-radius: var(--r); overflow: hidden; box-shadow: var(--lift); isolation: isolate; }
+    .mapctl button { box-shadow: var(--lift); border: 0; }
+    .legend { border: 0; border-radius: 10px; box-shadow: var(--lift); background: color-mix(in srgb, #fff 88%, transparent); }
+    .mapbox .leaflet-control-zoom { border: 0; border-radius: var(--r-btn); overflow: hidden; box-shadow: var(--lift); }
+    .done { border-radius: 18px; box-shadow: var(--lift-hi); }
+    #toast { border-radius: var(--r); box-shadow: var(--lift-hi); }
+    #login-msg, .ctx { border-radius: var(--r-btn); }
+    .sect.key { border-radius: var(--r); box-shadow: var(--lift); }
+
+    /* 해설사: 둥근 말풍선(말한 쪽 귀퉁이만 덜 둥글게), 알약 칩, 둥근 입력창 */
+    .msg { border-radius: 18px; }
+    .user { border-bottom-right-radius: 6px; }
+    .bot, .err { border-bottom-left-radius: 6px; }
+    .bot { border: 0; background: #fff; box-shadow: var(--lift); }
+    .chip { border-radius: var(--r-pill); background: #fff; border-color: var(--line); }
+    input { border-radius: var(--r-btn); border-color: var(--line); }
+    input:focus-visible { border-color: var(--dan); }
+
+    /* 브라우저가 그리는 곳도 같은 빛깔로 */
+    main { scrollbar-width: thin; scrollbar-color: var(--line) transparent; }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { animation: none !important; transition: none !important; }
+      #splash .run { display: none; }
+    }
+  </style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <!-- 동선: 출발점에서 굽이진 길, 끝에 꽉 찬 깃발 -->
+  <symbol id="i-route" viewBox="0 0 24 24"><circle cx="5" cy="19" r="2.2" fill="currentColor" stroke="none"/><path d="M7.5 19H14a3 3 0 0 0 0-6h-4a3 3 0 0 1 0-6h5"/><path d="M17 3v8"/><path d="M17 3.6h4l-1.3 1.9L21 7.4h-4z" fill="currentColor"/></symbol>
+  <!-- 해설사: 큰 말풍선 선, 작은 말풍선 면 -->
+  <symbol id="i-chat" viewBox="0 0 24 24"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3h8A2.5 2.5 0 0 1 17 5.5v5a2.5 2.5 0 0 1-2.5 2.5H9l-4 3v-3.2A2.5 2.5 0 0 1 4 10.5z"/><path d="M19 9.5a2 2 0 0 1 2 2v4a2 2 0 0 1-2 2v2.5l-3.2-2.5H13a2 2 0 0 1-2-1.6h3.5A4.5 4.5 0 0 0 19 11.5z" fill="currentColor" stroke="none"/><circle cx="8" cy="8" r="1" fill="currentColor" stroke="none"/><circle cx="12" cy="8" r="1" fill="currentColor" stroke="none"/></symbol>
+  <!-- 관람 정보: 처마 끝이 들린 지붕(면)과 기둥 둘(선) -->
+  <symbol id="i-gate" viewBox="0 0 24 24"><path d="M2 10.5c3 0 5-2.2 6.5-5.5h7c1.5 3.3 3.5 5.5 6.5 5.5-2.4 1-5.6 1.4-10 1.4S4.4 11.5 2 10.5z" fill="currentColor"/><path d="M8 3.5h8"/><path d="M6.5 13v8M17.5 13v8M4 21h16"/><path d="M10 21v-4.5a2 2 0 0 1 4 0V21"/></symbol>
+  <!-- 시간: 시계 선, 지난 시간 부채꼴 면 -->
+  <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 12V6.5A5.5 5.5 0 0 1 17.5 12z" fill="currentColor" stroke="none"/><path d="M12 7v5h4"/></symbol>
+  <!-- 오시는 길: 전동차 선, 창 띠 면 -->
+  <symbol id="i-train" viewBox="0 0 24 24"><rect x="5" y="3" width="14" height="14" rx="4"/><path d="M6 6.5h12v4H6z" fill="currentColor" stroke="none"/><circle cx="9" cy="14" r=".9" fill="currentColor" stroke="none"/><circle cx="15" cy="14" r=".9" fill="currentColor" stroke="none"/><path d="M8 21l2-4M16 21l-2-4"/></symbol>
+  <!-- 관람 팁: 꽃신(가죽신) 몸 선, 코끝 면 -->
+  <symbol id="i-shoe" viewBox="0 0 24 24"><path d="M3 16.5c0-2 1.4-3 3-3 2.4 0 3.5-2.5 5.5-2.5 1.6 0 2 1.4 3.6 1.4 2.2 0 3.6-2 5.4-1.6.8.2 1 1 .6 1.7-1.3 2.4-3.6 5-8.6 5H5a2 2 0 0 1-2-1z"/><path d="M17.5 11.6c1.2-.5 2.2-.9 3 .2.4.7.1 1.4-.3 2-.8-.4-1.9-.9-2.7-2.2z" fill="currentColor"/><path d="M3.5 19.5h16"/></symbol>
+  <!-- 함께 즐길 거리: 큰 반짝임 면, 작은 반짝임 선 -->
+  <symbol id="i-spark" viewBox="0 0 24 24"><path d="M10 3c.6 4 2 5.4 6 6-4 .6-5.4 2-6 6-.6-4-2-5.4-6-6 4-.6 5.4-2 6-6z" fill="currentColor"/><path d="M18 14c.3 2 1 2.7 3 3-2 .3-2.7 1-3 3-.3-2-1-2.7-3-3 2-.3 2.7-1 3-3z"/></symbol>
+</svg>
+<div id="splash" role="status" aria-label="궁금하궁을 여는 중. 누르면 건너뛰어요.">
+  <div>
+    <div class="sign">
+      <div class="plaque"><p class="t" aria-hidden="true"><span>궁</span><span>금</span><span>하</span><span>궁</span></p></div>
+      <div class="pillars" aria-hidden="true"><i></i><i></i></div>
+    </div>
+    <p class="s">걷다가 궁금하면, 바로 물어보궁</p>
+  </div>
+  <p class="skip">화면을 누르시면 건너뛰옵니다</p>
+  <!-- 왕이 신나게 뛰어 지나가고, 한 박자 뒤 궁녀·신하·강아지가 "전하~!" 하며 쫓아감 -->
+  <div class="run king" aria-hidden="true">
+    <span class="flip"><span class="puff"></span><span class="puff"></span><span class="puff"></span><img src="images/king.webp" alt="" width="94" height="150" class="bob"></span>
+  </div>
+  <div class="run crew" aria-hidden="true">
+    <span class="shout">전하~!</span>
+    <span class="shout b">거기 서시옵소서!</span>
+    <span class="flip"><img src="images/gungnyeo.webp" alt="" width="96" height="136" class="bob"></span>
+    <span class="flip"><img src="images/sinha.webp" alt="" width="92" height="136" class="bob"></span>
+    <span class="flip"><img src="images/dog.webp" alt="" width="70" height="56" class="bob"></span>
+  </div>
+</div>
+<!-- 입궐 전환: 로그인 화면에서 들어갈 때 대궐 문이 열림 (그림은 숨겨 둔 채 미리 불러 둠) -->
+<div id="gate" hidden aria-hidden="true">
+  <div class="stage">
+    <div class="doorway"><i class="light"></i></div>
+    <img class="frame" src="images/gate-frame.webp" alt="" width="780" height="1386">
+    <div class="doorway front"><img class="door l" src="images/gate-door-l.webp" alt=""><img class="door r" src="images/gate-door-r.webp" alt=""></div>
+  </div>
+  <p class="gate-hint">누르시면 바로 드시옵니다</p>
+</div>
+<div id="flash" aria-hidden="true"></div>
+<header><h1>궁금하궁</h1><a href="#login">로그인</a></header>
+<p id="offline" role="status" hidden>인터넷이 끊겼사옵니다. 동선과 전각 이야기는 그대로 보실 수 있사옵니다.</p>
+<main>
+  <section id="login" class="view" hidden aria-labelledby="login-h">
+    <div class="intro">
+      <div class="sign">
+        <div class="plaque"><h2 id="login-h">궁금하궁</h2></div>
+        <div class="pillars" aria-hidden="true"><i></i><i></i></div>
+      </div>
+      <img class="mascot" src="images/king.webp" alt="" width="81" height="130">
+      <p class="lede">열 곳의 전각을 따라 걸으시면, 눈앞에서 찾아보실 것을 짚어 드리옵니다.</p>
+    </div>
+    <div class="login-actions">
+      <button type="button" class="primary" id="guest">입궐하기 · 바로 시작</button>
+      <p class="sns-note">간편 로그인은 준비 중이옵니다. 로그인 없이도 모든 기능을 쓰실 수 있사옵니다.</p>
+      <button type="button" class="sns kakao" data-sns="카카오">
+        <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path fill="#000" d="M12 3C6.48 3 2 6.58 2 11c0 2.86 1.88 5.37 4.7 6.78l-.98 3.6c-.09.32.27.58.55.4l4.3-2.85c.47.05.95.07 1.43.07 5.52 0 10-3.58 10-8S17.52 3 12 3z"/></svg>
+        카카오로 시작하기
+      </button>
+      <button type="button" class="sns" data-sns="네이버">
+        <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path fill="#03c75a" d="M3 3h6.3l5.4 8V3H21v18h-6.3l-5.4-8v8H3z"/></svg>
+        네이버로 시작하기
+      </button>
+      <button type="button" class="sns" data-sns="Google">
+        <svg width="18" height="18" viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/><path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/></svg>
+        Google로 시작하기
+      </button>
+      <p id="login-msg" aria-live="polite"></p>
+    </div>
+  </section>
+
+  <section id="route" class="view" aria-labelledby="route-h">
+    <div class="stick" id="stick">
+      <div class="progress">
+        <h2 id="route-h">행차 순서</h2>
+        <small><b id="count">0</b> / 10곳 둘러보심</small>
+      </div>
+      <div class="bar" aria-hidden="true"><div id="bar"></div></div>
+    </div>
+    <!-- 지도는 펼친 전각 안(.mapslot)으로 옮겨 다닌다 -->
+    <div class="mapbox" id="mapbox">
+      <div id="map" role="region" aria-label="경복궁 지도. 같은 전각은 아래 목록에서도 고르실 수 있사옵니다."></div>
+      <p class="legend" aria-hidden="true"><i></i><span>아직</span><i class="l2"></i><span>본 곳</span><i class="l3"></i><span>지금</span><i class="l4"></i><span>건너뜀</span></p>
+      <div class="mapctl">
+        <button class="secondary" id="mapsize" type="button" aria-expanded="false" aria-controls="mapbox">지도 크게</button>
+        <button class="secondary" id="locate" type="button">내 위치</button>
+      </div>
+    </div>
+    <p id="locmsg" aria-live="polite"></p>
+    <ol id="stops"></ol>
+    <div class="done" id="done" hidden>
+      <div class="done-row">
+        <span class="seal" aria-hidden="true"><i>完</i><i>巡</i><i>遂</i><i>行</i></span>
+        <div>
+          <p><b>열 곳을 모두 둘러보셨사옵니다.</b></p>
+          <button class="linkish" id="regyoji" type="button">축하 두루마리 다시 보기</button>
+        </div>
+      </div>
+      <p style="margin-top:10px">북쪽 신무문으로 나가시거나, 오신 길로 광화문까지 돌아가실 수 있사옵니다.</p>
+      <div class="btns">
+        <a class="secondary" href="https://map.kakao.com/link/search/%EA%B2%BD%EB%B3%B5%EA%B6%81%20%EC%8B%A0%EB%AC%B4%EB%AC%B8" target="_blank" rel="noopener">신무문 길찾기 · 카카오맵</a>
+        <a class="secondary" href="https://map.naver.com/p/search/%EA%B2%BD%EB%B3%B5%EA%B6%81%20%EC%8B%A0%EB%AC%B4%EB%AC%B8" target="_blank" rel="noopener">네이버 지도</a>
+      </div>
+    </div>
+    <p><button class="linkish" id="reset">처음부터 다시</button></p>
+    <dialog id="reward" aria-labelledby="reward-h">
+      <div class="gyoji">
+        <p class="lbl" lang="ko-Hani">賀箋</p>
+        <h2 id="reward-h">경복궁 순행 완수</h2>
+        <img src="images/king.webp" alt="" width="75" height="120">
+        <p>전하, 열 곳의 전각을 빠짐없이 <b>순행하셨사옵니다</b>. 온 조정이 엎드려 경하드리옵나이다.</p>
+        <div class="foot"><span class="date" id="reward-date"></span><span class="seal" role="img" aria-label="어보: 순행완수"><i>完</i><i>巡</i><i>遂</i><i>行</i></span></div>
+        <form method="dialog"><button class="primary" type="submit">기특하도다</button></form>
+      </div>
+    </dialog>
+    <div id="toast" role="status" hidden><span id="toast-msg">본 곳 기록을 지웠사옵니다.</span><button type="button" id="undo">되돌리기</button></div>
+  </section>
+
+  <section id="chat" class="view" hidden aria-labelledby="chat-h">
+    <div class="chat-head"><img src="images/sinha.webp" alt="" width="45" height="66"><h2 id="chat-h">해설사에게 하문하기</h2></div>
+    <div class="ctx" id="ctx" hidden><span><b id="ctx-name"></b> 이야기 중</span><a href="#route">동선으로</a></div>
+    <div id="log" aria-live="polite">
+      <div class="msg bot" id="hello">전하, 해설사 대령하였사옵니다. 궁금하신 것을 하문하시거나 아래 물음을 눌러 주시옵소서.</div>
+    </div>
+    <div class="chips" id="chips"></div>
+    <div class="btns" id="away" hidden><a class="primary" href="#route">동선에서 전각 이야기 보기</a></div>
+    <form id="form">
+      <label for="q" class="sr-only">물음</label>
+      <input id="q" maxlength="460" placeholder="하문하실 것을 적어 주시옵소서" autocomplete="off" required>
+      <button class="primary">보내기</button>
+    </form>
+  </section>
+
+  <section id="info" class="view" hidden aria-labelledby="info-h">
+    <h2 id="info-h" class="screen-h">관람 정보</h2>
+    <div class="sect key">
+      <h3><svg class="ic" aria-hidden="true"><use href="#i-clock"/></svg>입궐 전에 살피시옵소서</h3>
+      <p>관람 시간, 휴궁일, 입장료, 한복 입장 혜택은 자주 바뀌옵니다. 공식 사이트에서 오늘 정보를 확인해 주시옵소서.</p>
+      <div class="btns"><a class="primary" href="https://royal.khs.go.kr/" target="_blank" rel="noopener">공식 사이트에서 확인</a></div>
+    </div>
+    <div class="sect">
+      <h3><svg class="ic" aria-hidden="true"><use href="#i-route"/></svg>쓰는 법</h3>
+      <ul>
+        <li>현판 아래 <b>금빛 글귀</b>가 그 전각에서 찾아보실 것이옵니다.</li>
+        <li>붉은 큰 단추를 누르시면 그곳을 본 곳으로 적고 다음 전각으로 모시옵니다. 보지 않고 지나치실 땐 '이 곳은 건너뛰기'를 누르시옵소서.</li>
+        <li>지도의 번호는 점선이 아직 안 본 곳, 검게 채운 것이 본 곳, 금테가 지금 펼친 곳이옵니다.</li>
+        <li>'내 위치'를 누르시면 가까운 전각을 알려 드리옵니다. 위치는 이 기기 밖으로 나가지 않사옵니다.</li>
+      </ul>
+    </div>
+    <div class="sect">
+      <h3><svg class="ic" aria-hidden="true"><use href="#i-train"/></svg>오시는 길</h3>
+      <ul>
+        <li>지하철 3호선 경복궁역 5번 출구 쪽이 가장 가깝사옵니다.</li>
+        <li>5호선 광화문역에서 내려 광화문 광장을 지나 정문으로 드실 수도 있사옵니다.</li>
+      </ul>
+      <div class="btns">
+        <a class="secondary" href="https://map.naver.com/p/search/%EA%B2%BD%EB%B3%B5%EA%B6%81" target="_blank" rel="noopener">네이버 지도</a>
+        <a class="secondary" href="https://map.kakao.com/link/search/%EA%B2%BD%EB%B3%B5%EA%B6%81" target="_blank" rel="noopener">카카오맵</a>
+      </div>
+    </div>
+    <div class="sect">
+      <h3><svg class="ic" aria-hidden="true"><use href="#i-shoe"/></svg>관람 팁</h3>
+      <ul>
+        <li>열 곳을 다 도시면 1시간 30분에서 2시간쯤 걸리옵니다. <a href="#route">행차 순서 보기</a></li>
+        <li>바닥이 흙과 박석이라 편한 신발이 좋사옵니다.</li>
+        <li>그늘이 적사옵니다. 여름엔 모자와 물을 챙기시옵소서.</li>
+      </ul>
+    </div>
+    <div class="sect">
+      <h3><svg class="ic" aria-hidden="true"><use href="#i-spark"/></svg>함께 즐기실 거리</h3>
+      <ul>
+        <li><b>수문장 교대의식</b>: 광화문 앞에서 열리옵니다. 시간은 공식 사이트에서 확인하시옵소서.</li>
+        <li><b>국립고궁박물관</b>: 광화문 안쪽 서편, 조선 왕실 유물 전시</li>
+        <li><b>국립민속박물관</b>: 경복궁 동북쪽</li>
+      </ul>
+    </div>
+    <p class="muted" style="margin-top:16px">더 궁금하신 것은 <a href="#chat">해설사에게 하문하시옵소서</a>.</p>
+    <p class="muted" style="margin-top:8px">전각 설명은 공개 자료를 바탕으로 정리한 것이옵니다. 현장 안내판과 다르면 안내판을 따르시옵소서.</p>
+  </section>
+</main>
+<nav aria-label="화면">
+  <a href="#route"><svg class="ic" aria-hidden="true"><use href="#i-route"/></svg>동선</a>
+  <a href="#chat"><svg class="ic" aria-hidden="true"><use href="#i-chat"/></svg>해설사</a>
+  <a href="#info"><svg class="ic" aria-hidden="true"><use href="#i-gate"/></svg>관람 정보</a>
+</nav>
+<script>
+  // 내용을 고치려면 이 목록만 수정하세요. 사실 확인 전 초안입니다.
+  const STOPS = [
+    // pos: 지도 핀 위치(위도, 경도). OpenStreetMap 건물 위치에 눈으로 맞춘 값이라 10~20m 오차가 있을 수 있음
+    { name: "광화문", hanja: "光化門", pos: [37.5759, 126.9769], sum: "경복궁의 정문", find: "문 앞 넓은 단(월대)과 해태상",
+      body: "경복궁 남쪽의 정문으로, 가운데 문은 왕이 지나던 길이옵니다. 일제강점기에 옮겨지고 한국전쟁 때 불탔다가 2010년 원래 자리에 다시 세웠사옵니다. 문 앞 월대는 2023년에 복원되었사옵니다." },
+    { name: "흥례문 · 영제교", hanja: "興禮門", hanja2: "永濟橋", pos: [37.5772, 126.9769], sum: "궁 안으로 들어가는 두 번째 문과 돌다리", find: "다리 양옆 물길 둑의 돌짐승(천록)",
+      body: "광화문과 근정전 사이의 문이옵니다. 문 안쪽의 영제교는 궁으로 흐르는 물길(금천) 위에 놓인 돌다리로, 나쁜 기운을 막는다는 뜻이 담겨 있사옵니다." },
+    { name: "근정전", hanja: "勤政殿", pos: [37.5786, 126.9770], sum: "즉위식과 조회를 하던 가장 큰 건물", find: "마당에 줄지어 선 품계석",
+      body: "경복궁의 정전이자 국보이옵니다. 즉위식, 신하들의 조회, 외국 사신 접견 같은 큰 행사를 치렀사옵니다. 마당의 품계석은 신하들이 벼슬 순서대로 서던 자리를 표시하옵니다." },
+    { name: "사정전", hanja: "思政殿", pos: [37.5791, 126.9770], sum: "왕이 신하와 나랏일을 의논하던 집무실", find: "양옆의 만춘전과 천추전",
+      body: "왕이 매일 신하들과 회의하고 공부(경연)하던 편전이옵니다. 근정전이 행사장이라면 사정전은 실제로 일하던 집무실이옵니다." },
+    { name: "수정전 · 경회루", hanja: "慶會樓", hanja2: "修政殿", pos: [37.5797, 126.9759], sum: "집현전 자리, 그리고 연못 위 잔치 누각", find: "연못에 비친 경회루와 돌기둥",
+      body: "수정전은 세종 때 집현전이 있던 자리이옵니다. 경회루는 연못 위에 세운 큰 누각으로, 나라의 잔치와 외국 사신 접대를 하던 곳이며 국보이옵니다." },
+    { name: "강녕전 · 교태전", hanja: "康寧殿", pos: [37.5797, 126.9770], sum: "왕과 왕비가 생활하던 곳", find: "교태전 뒤뜰 아미산의 굴뚝",
+      body: "강녕전은 왕의 침전, 교태전은 왕비의 침전이옵니다. 두 건물 모두 지붕 꼭대기의 용마루가 없는 것이 특징이옵니다. 교태전 뒤 계단식 화단 아미산에는 무늬를 새긴 굴뚝이 있사옵니다." },
+    { name: "자경전", hanja: "慈慶殿", pos: [37.5804, 126.9782], sum: "대비를 위해 지은 건물", find: "십장생 무늬 굴뚝과 꽃담",
+      body: "고종 때 대비(신정왕후)를 위해 지은 건물이옵니다. 오래 살기를 바라는 십장생 무늬 굴뚝과 꽃무늬 담장이 이름나 있사옵니다." },
+    { name: "향원정", hanja: "香遠亭", pos: [37.5822, 126.9771], sum: "연못 섬 위의 육각 정자", find: "정자로 건너가는 다리(취향교)",
+      body: "고종 때 연못 한가운데 섬에 지은 2층 육각 정자이옵니다. 사계절 풍경이 아름다워 사진 찍기 좋은 곳이옵니다." },
+    { name: "건청궁", hanja: "乾淸宮", pos: [37.5830, 126.9772], sum: "처음 전등을 밝힌 곳, 을미사변의 현장", find: "근처의 '전기 발상지' 표석",
+      body: "고종과 명성황후가 머물던 곳이옵니다. 1887년 우리나라 궁궐에서 처음으로 전등을 밝혔고, 1895년 명성황후가 시해된 을미사변이 일어난 곳이기도 하옵니다." },
+    { name: "집옥재", hanja: "集玉齋", pos: [37.58345, 126.9761], sum: "고종의 서재", find: "중국풍 벽돌 벽",
+      body: "고종이 책을 두고 외국 사신을 만나던 서재이옵니다. 다른 전각과 달리 벽돌을 쓴 중국풍 건물이옵니다." },
+  ];
+  // 전각 사이 실제 걷는 길(구간마다 [위도, 경도] 목록). OpenStreetMap 보행로를 OSRM 도보 경로로 한 번 뽑아 박아 둠
+  // 향원정은 섬 위라 연못 동쪽 산책로의 바라보는 자리를 거쳐 가게 함
+  // shortcut: 공사·통제로 막힌 길은 반영 못 함, 전각 위치를 바꾸면 경로를 다시 뽑아야 함
+  const WALK = [[[37.5759,126.9769],[37.5759,126.97693],[37.57597,126.97693],[37.57602,126.97693],[37.57604,126.97684],[37.57651,126.97688],[37.57688,126.9769],[37.57689,126.97694],[37.57696,126.97694],[37.57702,126.97695],[37.57704,126.97691],[37.5772,126.97692],[37.5772,126.9769]],[[37.5772,126.9769],[37.5772,126.97692],[37.57722,126.97692],[37.57734,126.97692],[37.57765,126.97693],[37.57767,126.97693],[37.57778,126.97695],[37.57781,126.97695],[37.57802,126.97696],[37.57819,126.97697],[37.5782,126.97697],[37.57822,126.97698],[37.57825,126.97698],[37.57826,126.97698],[37.57829,126.97698],[37.5784,126.97698],[37.57843,126.97698],[37.57844,126.97698],[37.57843,126.97717],[37.57865,126.97718],[37.57866,126.977],[37.5786,126.977]],[[37.5786,126.977],[37.57866,126.977],[37.57865,126.97718],[37.57843,126.97717],[37.57844,126.97698],[37.57843,126.97698],[37.5784,126.97698],[37.57839,126.97719],[37.57852,126.9772],[37.57852,126.97723],[37.57852,126.97725],[37.57869,126.97726],[37.5787,126.97699],[37.57872,126.97699],[37.57879,126.977],[37.57883,126.977],[37.57892,126.977],[37.57897,126.97701],[37.57897,126.97719],[37.57916,126.97719],[37.57916,126.977],[37.5791,126.977]],[[37.5791,126.977],[37.57916,126.977],[37.57916,126.97699],[37.57917,126.9768],[37.57917,126.97666],[37.57919,126.97666],[37.5792,126.97666],[37.57925,126.97666],[37.57929,126.97666],[37.5793,126.97653],[37.57945,126.97653],[37.57945,126.9765],[37.57945,126.97641],[37.57945,126.97639],[37.57945,126.97637],[37.57945,126.97635],[37.57945,126.97633],[37.57952,126.97633],[37.57952,126.97631],[37.57969,126.97633],[37.57969,126.97632],[37.57969,126.9763],[37.5797,126.97617],[37.5797,126.9759]],[[37.5797,126.9759],[37.5797,126.97617],[37.57969,126.9763],[37.57969,126.97632],[37.57969,126.97633],[37.57969,126.97634],[37.57983,126.97635],[37.57983,126.97636],[37.57987,126.97636],[37.57987,126.97637],[37.57986,126.97645],[37.57986,126.97646],[37.57986,126.97648],[37.57986,126.97669],[37.5798,126.97669],[37.57979,126.97671],[37.57979,126.97672],[37.57979,126.97673],[37.57979,126.97682],[37.57978,126.97702],[37.57971,126.97702],[37.5797,126.977]],[[37.5797,126.977],[37.57971,126.97702],[37.57971,126.97703],[37.57978,126.97704],[37.57978,126.97705],[37.57977,126.9773],[37.57977,126.97738],[37.57977,126.97739],[37.57977,126.97743],[37.57987,126.97743],[37.57997,126.97743],[37.58012,126.97743],[37.58014,126.97742],[37.58049,126.97744],[37.5805,126.97744],[37.58052,126.97744],[37.58053,126.97752],[37.58056,126.97757],[37.58055,126.97807],[37.58051,126.97823],[37.5804,126.9782]],[[37.5804,126.9782],[37.58051,126.97823],[37.58053,126.97831],[37.58055,126.97836],[37.58055,126.97844],[37.58097,126.9779],[37.58114,126.97776],[37.58128,126.97771],[37.58166,126.97773],[37.58178,126.9777],[37.58192,126.97761],[37.58232,126.97764]],[[37.58232,126.97764],[37.5825,126.9776],[37.58264,126.97749],[37.58271,126.9773],[37.58272,126.9773],[37.5828,126.97729],[37.5828,126.97739],[37.58284,126.97746],[37.58285,126.97749],[37.58297,126.97749],[37.58319,126.97748],[37.58319,126.97745],[37.58319,126.97738],[37.58319,126.97735],[37.58308,126.97736],[37.58308,126.97722],[37.583,126.9772]],[[37.583,126.9772],[37.58308,126.97722],[37.58308,126.97736],[37.58319,126.97735],[37.58329,126.97735],[37.58329,126.97721],[37.58324,126.97721],[37.58324,126.97712],[37.58323,126.97708],[37.58322,126.97708],[37.5832,126.97678],[37.5832,126.9767],[37.58315,126.9767],[37.58313,126.9767],[37.58313,126.97655],[37.58308,126.97655],[37.58309,126.97649],[37.58309,126.97641],[37.58309,126.97633],[37.58314,126.97634],[37.58315,126.97604],[37.58329,126.97604],[37.58345,126.9761]]];
+  console.assert(WALK.length === STOPS.length - 1 && WALK.every((l, k) => String(l[0]) === String(STOPS[k].pos) || k === 7), "walk legs line up with stops");
+
+  // 찾을 것 뒤의 '을/를': 마지막 한글 글자에 받침이 있으면 '을' (괄호 안 설명은 건너뜀)
+  function josa(text) {
+    const last = text.replace(/\([^)]*\)$/, "").match(/[가-힣](?=[^가-힣]*$)/)?.[0];
+    return last && (last.charCodeAt(0) - 0xac00) % 28 ? "을" : "를";
+  }
+  console.assert(josa("품계석") === "을" && josa("굴뚝과 꽃담") === "을" && josa("해태상") === "을" && josa("벽돌 벽") === "을" && josa("다리(취향교)") === "를", "josa");
+
+  const list = document.getElementById("stops");
+  list.innerHTML = STOPS.map((s, i) => `
+    <li><details data-i="${i}">
+      <summary aria-label="${i + 1}. ${s.name}">
+        <span class="row"><span class="num">${i + 1}</span><span><b>${s.name}</b><small>${s.sum}</small></span></span>
+        <span class="plaque"><span class="hj" lang="ko-Hani" aria-hidden="true">${s.hanja}</span>${s.hanja2 ? `<span class="hj2" lang="ko-Hani" aria-hidden="true">${s.hanja2}</span>` : ""}<span class="ko"><em>${String(i + 1).padStart(2, "0")}</em>${s.name}</span></span>
+        <span class="pillars" aria-hidden="true"><i></i><i></i></span>
+      </summary>
+      <div class="body">
+        <p class="find"><b>${s.find}</b>${josa(s.find)} 찾아보시옵소서</p>
+        <div class="actions">
+          <button class="secondary ask">해설사에게 묻기</button>
+          <button class="secondary pass" type="button">이 곳은 건너뛰기</button>
+        </div>
+        <p class="hint">붉은 큰 단추는 '보았다'와 '다음으로'를 함께 하옵니다. 못 보고 지나치시면 위의 '이 곳은 건너뛰기'를 누르시옵소서. 건너뛴 곳은 나중에 다시 모시옵니다.</p>
+        <div class="mapslot"></div>
+        <!-- 순서: 찾을 것 → 할 일 → 어디 서야 하는지(지도) → 이야기. 지도가 '다음' 단추 위, 첫 화면 안에 들게 -->
+        <div class="desc"><span class="lbl">전각 이야기</span><p>${s.body}</p></div>
+        <button class="primary next"><small>보았노라</small>${i + 1 < STOPS.length ? `다음은 ${STOPS[i + 1].name}` : "행차를 마치기"}</button>
+      </div>
+    </details></li>`).join("");
+  const items = [...list.querySelectorAll("details")];
+
+  // 브라우저 저장소가 막혀 있어도(사생활 보호 모드) 화면은 동작해야 함
+  let state = { seen: [], skipped: [], open: 0 };
+  try { state = { ...state, ...JSON.parse(localStorage.getItem("gbg-route")) }; } catch {}
+  state.skipped = Array.isArray(state.skipped) ? [...new Set(state.skipped.filter((i) => Number.isInteger(i) && i >= 0 && i < STOPS.length))] : [];
+  // 저장값이 깨졌거나 장소 수가 바뀌어 범위를 벗어나도 화면이 멈추지 않게 정리
+  const valid = (i) => Number.isInteger(i) && i >= 0 && i < STOPS.length;
+  state.seen = Array.isArray(state.seen) ? [...new Set(state.seen.filter(valid))] : [];
+  if (!valid(state.open)) state.open = 0;
+  const save = () => { try { localStorage.setItem("gbg-route", JSON.stringify(state)); } catch {} };
+
+  // 지도: Leaflet을 못 불러오면(오프라인 등) 지도만 숨기고 목록은 그대로 동작
+  let map = null, pins = [];
+  const pinIcon = (i) => {
+    const seen = state.seen.includes(i);
+    const skipped = !seen && state.skipped.includes(i);
+    return L.divIcon({ className: "pin" + (seen ? " seen" : "") + (skipped ? " skipped" : "") + (items[i].open ? " on" : ""),
+                       html: `<span>${i + 1}</span>`, iconSize: [44, 44] }); // 보이는 칸은 28px, 누르는 자리는 44px
+  };
+  if (window.L) {
+    // 지도는 보조 자료: 같은 전각을 아래 목록에서 고를 수 있으니 키보드 초점은 목록에만 둠
+    map = L.map("map", { scrollWheelZoom: false, zoomSnap: 0.5, keyboard: false });
+    // crossOrigin: 오프라인 저장소에 불투명 응답(용량을 크게 차지)이 아닌 보통 응답으로 담기게
+    L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", { maxZoom: 19, crossOrigin: "", attribution: "&copy; OpenStreetMap" }).addTo(map);
+    // 동선: 실제 걷는 길을 점선으로 잇고, 구간 길이의 가운데에 진행 방향 화살표
+    L.polyline(WALK, { color: "#8e2a1f", weight: 3, opacity: 0.75, dashArray: "6 6", interactive: false }).addTo(map);
+    WALK.forEach((leg) => {
+      const d = leg.slice(1).map((p, k) => map.distance(leg[k], p));
+      let half = d.reduce((x, y) => x + y, 0) / 2, k = 0;
+      while (k < d.length - 1 && half > d[k]) half -= d[k++];
+      const [a, b] = [leg[k], leg[k + 1]], t = d[k] ? half / d[k] : 0;
+      const deg = Math.atan2(-(b[0] - a[0]), (b[1] - a[1]) * Math.cos(a[0] * Math.PI / 180)) * 180 / Math.PI;
+      L.marker([a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t], { interactive: false, keyboard: false,
+        icon: L.divIcon({ className: "arrow", html: `<i style="transform:rotate(${deg}deg)"></i>`, iconSize: [12, 12] }) }).addTo(map);
+    });
+    pins = STOPS.map((s, i) => L.marker(s.pos, { title: s.name, icon: pinIcon(i), keyboard: false, zIndexOffset: 500 }).addTo(map).on("click", () => openStop(i)));
+  } else {
+    document.getElementById("mapbox").hidden = true;
+  }
+
+  const mapbox = document.getElementById("mapbox"), sizeBtn = document.getElementById("mapsize");
+  const locmsg = document.getElementById("locmsg");
+  // 지도와 위치 안내를 펼친 전각의 현판 아래로 옮기고, 그 전각을 가운데 둔다
+  function dockMap(i) {
+    const slot = items[i].querySelector(".mapslot");
+    slot.append(locmsg, mapbox); // 안내는 지도 위에: 아래에 두면 붙어 있는 '다음' 단추에 가림
+    if (!map) return;
+    map.invalidateSize();
+    map.setView(STOPS[i].pos, 17, { animate: false });
+  }
+  function setBig(big) {
+    if (mapbox.classList.contains("big") === big) return;
+    mapbox.classList.toggle("big", big);
+    sizeBtn.textContent = big ? "지도 작게" : "지도 크게";
+    sizeBtn.setAttribute("aria-expanded", big);
+    map?.invalidateSize();
+    // 키울 때는 지도를 화면에 올리고, 행차 전체가 '다음' 단추에 가리지 않게 맞춤
+    if (big) {
+      scrollBelowMap(mapbox);
+      map?.fitBounds(STOPS.map((s) => s.pos), { paddingTopLeft: [16, 16], paddingBottomRight: [16, 80] });
+    }
+  }
+  sizeBtn.addEventListener("click", () => setBig(!mapbox.classList.contains("big")));
+
+  // 현위치: 버튼을 눌렀을 때만 권한을 묻고, 위치는 이 브라우저 밖으로 보내지 않음
+  const palace = window.L && L.latLngBounds(STOPS.map((s) => s.pos)).pad(0.5);
+  let me = null, acc = null, watching = false;
+  document.getElementById("locate").addEventListener("click", () => {
+    if (me) return map.panTo(me.getLatLng());
+    if (!navigator.geolocation || !isSecureContext) {
+      locmsg.textContent = "지금 여신 화면에서는 위치를 볼 수 없사옵니다. 지도의 번호를 따라 걸어 주시옵소서.";
+      return;
+    }
+    if (watching) return;
+    watching = true;
+    locmsg.textContent = "위치를 찾는 중이옵니다…";
+    navigator.geolocation.watchPosition((p) => {
+      const ll = [p.coords.latitude, p.coords.longitude];
+      const first = !me;
+      if (first) {
+        acc = L.circle(ll, { radius: p.coords.accuracy, stroke: false, fillColor: "#8e2a1f", fillOpacity: 0.12, interactive: false }).addTo(map);
+        me = L.marker(ll, { title: "내 위치", keyboard: false, zIndexOffset: 1000,
+          icon: L.divIcon({ className: "me", html: "<span><b>나</b></span>", iconSize: [30, 30], iconAnchor: [15, 38] }) }).addTo(map);
+      } else {
+        me.setLatLng(ll);
+        acc.setLatLng(ll).setRadius(p.coords.accuracy);
+      }
+      const inside = palace.contains(ll);
+      locmsg.textContent = inside
+        ? `주칠색 '나' 핀이 전하의 자리이옵니다. (오차 약 ${Math.round(p.coords.accuracy)}m)`
+        : "지금은 경복궁 밖에 계시옵니다. 버튼을 다시 누르시면 그 자리로 옮기옵니다.";
+      // 40m 안에 전각이 있으면 바로 펼칠 수 있게 (오차가 크면 엉뚱한 곳을 권하니 건너뜀)
+      const dist = STOPS.map((s) => map.distance(ll, s.pos));
+      const near = dist.indexOf(Math.min(...dist)); // 두 전각 사이에 서 있으면 더 가까운 쪽
+      if (p.coords.accuracy < 60 && dist[near] < 40 && !items[near].open) {
+        const b = document.createElement("button");
+        b.type = "button";
+        b.className = "secondary near";
+        b.textContent = `가까운 전각: ${STOPS[near].name} 펼쳐 보기`;
+        b.onclick = () => openStop(near);
+        locmsg.append(" ", b);
+      }
+      if (first && inside) map.panTo(ll);
+    }, (e) => {
+      watching = false;
+      locmsg.textContent = e.code === 1
+        ? "위치 권한이 꺼져 있사옵니다. 브라우저 설정에서 허락해 주시옵소서."
+        : "위치를 가져오지 못하였사옵니다. 잠시 뒤 다시 눌러 주시옵소서.";
+    }, { enableHighAccuracy: true });
+  });
+
+  // i 다음에 갈 곳: 뒤쪽의 안 본 곳 먼저, 없으면 앞에서 건너뛴 곳. 다 봤으면 -1
+  function nextFrom(i) {
+    const open = (k) => k !== i && !state.seen.includes(k);
+    const ahead = STOPS.findIndex((_, k) => k > i && open(k));
+    return ahead >= 0 ? ahead : STOPS.findIndex((_, k) => open(k));
+  }
+  console.assert((() => { const s = state; state = { seen: [3], skipped: [] }; const ok = nextFrom(2) === 4 && nextFrom(9) === 0; state = s; return ok; })(), "nextFrom");
+
+  function paint() {
+    items.forEach((d, i) => {
+      const seen = state.seen.includes(i);
+      d.classList.toggle("seen", seen);
+      d.classList.toggle("skipped", !seen && state.skipped.includes(i));
+      const t = nextFrom(i);
+      d.querySelector(".next").innerHTML = `<small></small>${t >= 0 ? `다음은 ${STOPS[t].name}` : "행차를 마치기"}`;
+      // 본 곳이면 옆 단추가 '표시 지우기'로 바뀜: 무엇이 될지 글로 보이게
+      d.querySelector(".next small").textContent = seen ? "✓ 이미 보았노라" : "보았노라";
+      d.querySelector(".pass").textContent = seen ? "본 곳 표시 지우기" : "이 곳은 건너뛰기";
+    });
+    list.classList.toggle("fresh", state.seen.length === 0); // 처음 한 곳을 보기 전까지만 쓰는 법 한 줄
+    document.getElementById("count").textContent = state.seen.length;
+    document.getElementById("bar").style.width = (state.seen.length / STOPS.length) * 100 + "%";
+    document.getElementById("done").hidden = state.seen.length < STOPS.length;
+    pins.forEach((p, i) => p.setIcon(pinIcon(i)));
+  }
+
+  // 위에 붙은 행차 띠에 가리지 않도록 요소를 띠 바로 아래로 스크롤
+  function scrollBelowMap(el, behavior = "smooth") {
+    const gap = el.getBoundingClientRect().top - document.getElementById("stick").getBoundingClientRect().bottom - 8;
+    document.querySelector("main").scrollBy({ top: gap, behavior });
+  }
+
+  function openStop(i) {
+    items[i].open = true;
+    setBig(false);
+    scrollBelowMap(items[i]);
+  }
+
+  items.forEach((d, i) => d.addEventListener("toggle", () => {
+    paint(); // 펼친 전각의 지도 핀 강조
+    if (!d.open) return;
+    items.forEach((o) => { if (o !== d) o.open = false; }); // 한 번에 하나만 펼침
+    state.open = i;
+    save();
+    dockMap(i);
+  }));
+
+  let lastNext = -1e9; // 두 번 눌러 한 곳을 건너뛰지 않도록
+  list.addEventListener("click", (e) => {
+    const d = e.target.closest("details");
+    const go = e.target.closest(".next, .pass");
+    if (go) {
+      if (e.timeStamp - lastNext < 450) return;
+      lastNext = e.timeStamp;
+    }
+    const i = Number(d?.dataset.i);
+    const before = state.seen.length;
+    queueMicrotask(() => { // 마지막 한 곳을 보는 순간 한 번만 교지를 내림
+      if (before < STOPS.length && state.seen.length === STOPS.length) { state.doneAt = Date.now(); save(); showReward(); }
+    });
+    const s = e.target.closest("summary");
+    if (s && d.open) return e.preventDefault(); // 펼친 현판을 눌러도 보던 전각이 접히지 않게 (다른 전각을 펼치면 접힘)
+    if (go && go.classList.contains("pass") && state.seen.includes(i)) { // 본 곳 표시 지우기
+      const prev = { ...state, open: i };
+      state.seen = state.seen.filter((k) => k !== i);
+      paint();
+      save();
+      offerUndo(`${STOPS[i].name}의 본 곳 표시를 지웠사옵니다.`, prev);
+    } else if (go) {
+      if (go.classList.contains("next")) { // 건너뛰기는 본 곳으로 치지 않고 '건너뜀'으로 남김
+        if (!state.seen.includes(i)) state.seen.push(i);
+        state.skipped = state.skipped.filter((k) => k !== i);
+      } else if (!state.skipped.includes(i)) state.skipped.push(i);
+      const t = nextFrom(i);
+      if (t >= 0 || state.seen.length === STOPS.length) d.open = false; // 남은 곳이 이곳뿐이면 건너뛰어도 그대로 펼쳐 둠
+      paint(); // 본 전각이 줄어든 뒤에 스크롤 위치를 재야 다음 현판이 띠에 가리지 않음
+      if (t >= 0) openStop(t);
+      else if (state.seen.length === STOPS.length) scrollBelowMap(document.getElementById("done"));
+      save();
+    } else if (e.target.closest(".ask")) {
+      ctxStop = i;
+      const name = STOPS[i].name;
+      document.getElementById("ctx-name").textContent = name;
+      document.getElementById("ctx").hidden = false;
+      setChips([`${name}에 얽힌 이야기를 들려다오`, `${name}에서 꼭 볼 것은 무엇이냐?`, `${name}의 숨은 이야기를 아뢰어라`]);
+      location.hash = "#chat";
+    }
+  });
+
+  const reward = document.getElementById("reward");
+  function showReward() {
+    document.getElementById("reward-date").textContent = new Date(state.doneAt || Date.now()).toLocaleDateString("ko-KR", { year: "numeric", month: "long", day: "numeric" });
+    // 오래된 브라우저엔 showModal이 없어 그냥 펼쳐 둠
+    if (!reward.open) reward.showModal ? reward.showModal() : reward.setAttribute("open", "");
+  }
+  document.getElementById("regyoji").addEventListener("click", showReward);
+
+  // 실수로 눌러도 되살릴 수 있게, 지운 직후 몇 초 동안 되돌리기를 보여 줌
+  const toast = document.getElementById("toast");
+  let undoState = null, toastTimer = 0;
+  function restart(next) {
+    state = { skipped: [], ...next };
+    paint();
+    save();
+    items.forEach((d) => (d.open = false));
+    openStop(state.open);
+  }
+  function offerUndo(msg, prev) {
+    undoState = prev;
+    document.getElementById("toast-msg").textContent = msg;
+    toast.hidden = false;
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => (toast.hidden = true), 12000); // 한 손으로 걷다가도 누를 수 있게 넉넉히
+  }
+  document.getElementById("reset").addEventListener("click", () => {
+    const prev = state;
+    restart({ seen: [], open: 0 });
+    offerUndo("본 곳 기록을 모두 지웠사옵니다.", prev);
+  });
+  document.getElementById("undo").addEventListener("click", () => {
+    toast.hidden = true;
+    restart(undoState);
+  });
+
+  // 하단 탭: 주소의 #route / #chat / #info 로 화면 전환
+  const views = [...document.querySelectorAll(".view")];
+  function showTab() {
+    let entered = false;
+    try { entered = localStorage.getItem("gbg-entered") === "1"; } catch {}
+    // 주소에 화면이 없으면: 처음 온 사람은 로그인 화면, 다녀간 사람은 동선
+    const id = views.some((v) => "#" + v.id === location.hash) ? location.hash.slice(1) : entered ? "route" : "login";
+    views.forEach((v) => (v.hidden = v.id !== id));
+    document.body.classList.toggle("on-login", id === "login");
+    document.querySelector("header a").hidden = entered; // 입궐한 뒤엔 실제 로그인이 없는 화면으로 되돌리지 않음
+    document.querySelectorAll("nav a").forEach((a) => (a.hash === "#" + id ? a.setAttribute("aria-current", "page") : a.removeAttribute("aria-current")));
+    window.scrollTo(0, 0);
+    // 숨겨진 상태에선 지도 크기를 잴 수 없어서, 동선 탭이 보일 때 다시 잼
+    if (id === "route") map?.invalidateSize();
+    // 해설사·관람 정보에서 돌아오면 보던 전각으로 바로 이동
+    const open = id === "route" && items.find((d) => d.open);
+    if (open) scrollBelowMap(open, "instant");
+  }
+  // 입궐: 대궐 문을 먼저 덮고 뒤에서 동선으로 바꾼 뒤 문을 연다. 움직임 줄이기 설정이면 건너뜀
+  const gate = document.getElementById("gate");
+  let gateTimers = [];
+  function openGate() {
+    if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    gateTimers.forEach(clearTimeout); // 두 번 눌러도 문이 중간에 닫히지 않게 앞 타이머를 거둠
+    gate.classList.remove("open");
+    gate.hidden = false;
+    gate.getBoundingClientRect(); // 닫힌 문을 한 번 그린 뒤에 열어야 열리는 움직임이 보임
+    gateTimers = [
+      setTimeout(() => gate.classList.add("open"), 350),
+      setTimeout(() => { gate.hidden = true; gate.classList.remove("open"); }, 3600), // 흰 화면이 다 걷힌 뒤 치움
+    ];
+  }
+  gate.addEventListener("click", () => { // 급하면 눌러서 바로 들어감
+    gateTimers.forEach(clearTimeout);
+    gate.hidden = true;
+    gate.classList.remove("open");
+  });
+  document.getElementById("guest").addEventListener("click", () => {
+    try { localStorage.setItem("gbg-entered", "1"); } catch {}
+    openGate();
+    location.hash = "#route";
+  });
+  // shortcut: 실제 인증이 없어 안내만 띄움. 카카오·네이버·구글 앱 키와 서버 인증을 붙일 때 교체
+  document.querySelectorAll(".sns").forEach((b) => {
+    b.setAttribute("aria-disabled", "true"); // 눌러는 지되, 아직 쓸 수 없음을 보이게
+    b.setAttribute("aria-describedby", "login-msg");
+    b.insertAdjacentHTML("beforeend", "<small>(준비 중)</small>");
+  });
+  document.querySelectorAll(".sns").forEach((b) => b.addEventListener("click", () => {
+    document.getElementById("login-msg").textContent =
+      `${b.dataset.sns} 로그인은 아직 준비 중이옵니다. 지금은 위의 '입궐하기'로 모든 기능을 쓰실 수 있사옵니다.`;
+  }));
+  addEventListener("hashchange", showTab);
+
+  // 스플래시는 행렬이 다 지나간 뒤(5.2초) 또는 화면을 누르면 사라지고, 화면을 가리지 않도록 아예 제거
+  const splash = document.getElementById("splash");
+  let splashDone = false;
+  function endSplash() {
+    if (splashDone) return;
+    splashDone = true;
+    // 다시 열었을 때도 보던 전각에서 시작. 브라우저가 주소의 #route 위치로 스크롤을 되돌린 뒤라야 해서 여기서 함
+    // 다 돈 뒤에 다시 열면 마친 자리(나가는 길 안내)부터
+    if (!document.getElementById("route").hidden) scrollBelowMap(state.seen.length === STOPS.length ? document.getElementById("done") : items[state.open], "instant");
+    splash.classList.add("out");
+    setTimeout(() => splash.remove(), 450);
+  }
+  splash.addEventListener("click", endSplash);
+  // 화면 캡처·점검용: 주소에 ?nosplash 가 있으면 스플래시 없이 바로 시작
+  // 다녀간 사람(입궐 기록이 있음)은 행렬을 다시 기다리지 않게 바로 시작
+  let returning = false;
+  try { returning = localStorage.getItem("gbg-entered") === "1"; } catch {}
+  if (returning || new URLSearchParams(location.search).has("nosplash")) setTimeout(endSplash);
+  setTimeout(endSplash, matchMedia("(prefers-reduced-motion: reduce)").matches ? 1200 : 5200);
+  showTab();
+  paint();
+  items[state.open].open = true;
+
+  // 캐릭터 이미지를 못 불러오면(신호 약함 등) 깨진 그림 대신 아예 숨김
+  document.querySelectorAll("img").forEach((img) => {
+    const hide = () => (img.hidden = true);
+    if (img.complete && !img.naturalWidth) hide(); else img.addEventListener("error", hide);
+  });
+
+  // 해설사(챗봇)
+  const log = document.getElementById("log");
+  const form = document.getElementById("form");
+  const q = document.getElementById("q");
+  let previousId = null, ctxStop = null;
+
+  const chips = document.getElementById("chips");
+  const sendBtn = form.querySelector("button");
+  let busy = false, guideAway = false; // 해설사가 자리를 비우면 눌러도 소용없는 물음 칩을 숨김
+
+  function add(text, cls) {
+    const div = document.createElement("div");
+    div.className = "msg " + cls;
+    div.textContent = text;
+    log.append(div);
+    log.scrollTop = log.scrollHeight;
+    return div;
+  }
+
+  function setChips(list) {
+    chips.replaceChildren(...list.map((t) => {
+      const b = document.createElement("button");
+      b.type = "button";
+      b.className = "chip";
+      b.textContent = t;
+      b.onclick = () => send(t);
+      return b;
+    }));
+    chips.hidden = guideAway;
+  }
+  setChips(["경복궁은 언제 지었느냐?", "한 시간이면 어디를 보면 좋겠느냐?", "근정전은 무엇 하던 곳이냐?"]);
+
+  // 해설사가 없으면 물을 수 있는 것처럼 보이지 않게: 입력창 대신 동선으로 가는 띠를 보임
+  function setAway() {
+    guideAway = true;
+    form.hidden = chips.hidden = true;
+    document.body.classList.add("away");
+    document.getElementById("ctx").hidden = true; // 이어 갈 수 없는 대화의 '…이야기 중' 띠는 거둠
+    const awayLink = document.querySelector("#away a");
+    if (ctxStop != null) { // 묻던 전각이 있으면 바로 그 설명으로
+      awayLink.textContent = `${STOPS[ctxStop].name} 이야기 보러 가기`;
+      awayLink.onclick = () => items.forEach((d, k) => (d.open = k === ctxStop));
+    }
+    document.getElementById("away").hidden = false;
+    document.getElementById("hello").textContent = "전하, 해설사가 오늘은 자리를 비웠사옵니다. 전각 이야기는 동선의 현판 아래에 적어 두었사옵니다.";
+  }
+  // 묻기 전에 미리 알 수 있게 화면을 열 때 한 번 확인 (오프라인이면 그냥 둠)
+  fetch("/api/guide").then((r) => r.json()).then((d) => { if (d.ready === false) setAway(); }).catch(() => {});
+
+  async function send(message, retry = false) {
+    if (busy) return;
+    busy = sendBtn.disabled = true;
+    chips.hidden = true;
+    if (!retry) add(message, "user");
+    const wait = add("해설사가 답을 찾고 있사옵니다…", "bot pending");
+    try {
+      const r = await fetch("/api/chat", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        // 전각 카드에서 넘어왔으면 어느 전각 이야기인지 함께 보냄(화면의 '…에 대해 하문하시는 중'과 맞춤)
+        body: JSON.stringify({ message: ctxStop != null && !message.includes(STOPS[ctxStop].name) ? `[${STOPS[ctxStop].name}에 대한 물음] ${message}` : message, previousId }),
+        signal: AbortSignal.timeout(30000), // 현장 데이터가 약해도 '찾는 중'에 갇히지 않게
+      });
+      const data = await r.json().catch(() => ({}));
+      if (!r.ok) throw Object.assign(new Error(data.error || "지금은 아뢸 수 없사옵니다."), { away: r.status === 503 });
+      previousId = data.id;
+      wait.remove();
+      add(data.text, "bot");
+    } catch (err) {
+      wait.remove();
+      if (err.away) setAway();
+      // 서버가 준 안내만 보여 주고, 네트워크 오류 원문(영어)은 숨김
+      const box = add(err.name === "Error" ? err.message
+        : err.name === "TimeoutError" ? "답이 너무 늦어지고 있사옵니다. 신호가 약할 수 있으니 잠시 뒤 다시 하문해 주시옵소서."
+        : "연결이 끊겼사옵니다. 인터넷을 확인해 주시옵소서.", "err");
+      if (!err.away) { // 해설사가 아예 없을 땐 다시 물어도 같으니 버튼을 내지 않음
+        const again = document.createElement("button");
+        again.textContent = "다시 보내기";
+        again.onclick = () => { box.remove(); send(message, true); };
+        box.append(again);
+      }
+      // 해설사가 안 될 때도 묻던 곳의 설명은 현판 아래에서 바로 볼 수 있게
+      if (ctxStop != null) {
+        const back = document.createElement("a");
+        back.href = "#route";
+        back.textContent = `${STOPS[ctxStop].name} 설명 보러 가기`;
+        back.onclick = () => items.forEach((d, k) => (d.open = k === ctxStop));
+        box.append(back);
+      }
+    } finally {
+      busy = sendBtn.disabled = false;
+      chips.hidden = guideAway;
+    }
+  }
+
+  // 오프라인: 궁 안에서 신호가 끊겨도 동선·설명·그림은 보이게 (https나 localhost에서만 동작)
+  const offline = document.getElementById("offline");
+  const net = () => (offline.hidden = navigator.onLine);
+  net();
+  addEventListener("online", net);
+  addEventListener("offline", net);
+  if ("serviceWorker" in navigator && location.protocol.startsWith("http")) navigator.serviceWorker.register("/sw.js").catch(() => {});
+
+  form.addEventListener("submit", (e) => {
+    e.preventDefault();
+    const message = q.value.trim();
+    if (!message || busy) return; // 답을 기다리는 중엔 입력을 지우지 않고 남겨 둠
+    q.value = "";
+    send(message);
+  });
+</script>
+</body>
+</html>

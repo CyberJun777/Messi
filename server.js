@@ -89,6 +89,11 @@ const server = http.createServer(async (req, res) => {
       res.writeHead(200, { ...SAFE, "content-type": "text/html; charset=utf-8", "cache-control": "no-cache" });
       return res.end(await readFile(new URL("./index.html", import.meta.url)));
     }
+    // 발표용 콘솔: 앱과 같은 주소여야 시연 도구가 화면 안 앱을 움직일 수 있음
+    if (req.method === "GET" && req.url.split("?")[0] === "/console") {
+      res.writeHead(200, { ...SAFE, "content-type": "text/html; charset=utf-8", "cache-control": "no-cache" });
+      return res.end(await readFile(new URL("./console.html", import.meta.url)));
+    }
     // 오프라인 대비 서비스 워커: 늘 새 판을 받도록 캐시하지 않음
     if (req.method === "GET" && req.url === "/sw.js") {
       res.writeHead(200, { ...SAFE, "content-type": "text/javascript; charset=utf-8", "cache-control": "no-cache" });

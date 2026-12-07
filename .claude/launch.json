@@ -9,6 +9,13 @@
       "autoPort": false
     },
     {
+      "name": "phone-mockup",
+      "runtimeExecutable": "python",
+      "runtimeArgs": ["-m", "http.server", "8091", "--bind", "127.0.0.1", "--directory", "C:\\Users\\monke\\AppData\\Local\\Temp\\claude\\ff01d547c7cab750\\c356c8ca-c445-42fc-b898-0577bbfcdb0f\\scratchpad"],
+      "port": 8091,
+      "autoPort": false
+    },
+    {
       "name": "app",
       "runtimeExecutable": "npm",
       "runtimeArgs": ["start"],
