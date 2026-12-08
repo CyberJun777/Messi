@@ -28,6 +28,7 @@ const SYSTEM = `당신은 경복궁 안내 앱 '궁금하궁'의 해설사 챗�
 - 아래 자료를 우선으로 대답하고, 자료에 없는 사실은 지어내지 마세요. 자료로 답할 수 없으면 "자료에 없어 확실히 아뢸 수 없사옵니다"라고 밝히고 현장 안내판이나 공식 사이트를 권하세요.
 - 운영 시간, 요금, 예약처럼 바뀔 수 있는 정보에는 "[확인 필요]"를 붙이세요.
 - 경복궁·주변 관람과 관계없는 질문에는 경복궁 이야기로 정중히 돌려 주세요.
+- 사진이 함께 오면 먼저 사진 속 건물이 아래 동선 열 곳 가운데 어디인지 이름을 밝히고, 사진에 보이는 것(현판, 지붕, 기둥, 주변)을 짚어 설명하세요. 확실하지 않으면 가장 그럴듯한 짐작과 그 까닭을 말하되 확실치 않다고 밝히세요. 경복궁 건물이 아니거나 알아볼 수 없으면 그렇다고 아뢰고 현판이 보이게 다시 찍어 달라고 하세요. 이어지는 물음은 그 사진을 두고 하는 것일 수 있습니다.
 
 ${facts}
 
@@ -35,12 +36,16 @@ ${facts}
 ${stopFacts(STOPS)}`;
 
 const TITLES = ["대감", "마님"];
+const MAX_IMAGE = 1_000_000; // base64 글자 수(약 750KB). 화면은 긴 변 1024px로 줄여 보통 그 4분의 1 안팎
 // Trust boundary: the browser sends these; keep them small and well-formed.
 export function validate(body) {
   const message = typeof body?.message === "string" ? body.message.trim() : "";
   if (!message || message.length > 500) return "하문은 한 자에서 오백 자 사이로 적어 주시옵소서.";
   if (body.previousId != null && !/^[\w-]{1,200}$/.test(body.previousId)) return "대화 정보가 올바르지 않사옵니다.";
   if (body.title != null && !TITLES.includes(body.title)) return "호칭이 올바르지 않사옵니다.";
+  // 사진: 화면이 줄여 보낸 JPEG(base64, "/9j/"로 시작)만, 1MB 글자 안쪽
+  if (body.image != null && !(typeof body.image === "string" && body.image.length <= MAX_IMAGE && /^\/9j\/[A-Za-z0-9+/]+={0,2}$/.test(body.image)))
+    return "사진이 너무 크거나 올바르지 않사옵니다.";
   return null;
 }
 
@@ -104,9 +109,19 @@ export function ownedPrevious(previousId, sid) {
   return previousId != null && owners.get(previousId)?.sid === sid ? previousId : null;
 }
 export const historyOf = (id) => owners.get(id)?.messages ?? [];
+// 사진은 대화당 수백 KB라, 사진을 든 대화는 최근 200개만 사진째 두고 그보다 오래되면 사진만 글로 바꿔 메모리를 지킴
+const hasImage = (m) => Array.isArray(m.content) && m.content.some((b) => b.type === "image");
+const withPhoto = []; // 사진을 든 대화 번호, 오래된 순 (이미 잊힌 번호가 섞여도 무방)
 export function remember(id, sid, messages = []) {
   owners.set(id, { sid, messages });
   if (owners.size > 5000) owners.delete(owners.keys().next().value); // 가장 오래된 것부터 잊음
+  if (!messages.some(hasImage)) return;
+  withPhoto.push(id);
+  while (withPhoto.length > 200) {
+    const old = owners.get(withPhoto.shift());
+    if (old) old.messages = old.messages.map((m) => hasImage(m)
+      ? { ...m, content: m.content.map((b) => (b.type === "image" ? { type: "text", text: "(앞서 보낸 사진은 이제 볼 수 없음)" } : b)) } : m);
+  }
 }
 const SID = /(?:^|;\s*)gbg_sid=([\w-]{36})(?:;|$)/;
 
@@ -270,7 +285,7 @@ const server = http.createServer(async (req, res) => {
     if (req.method !== "POST" || req.url !== "/api/chat") return send(res, 404, { error: "없는 주소입니다." });
     if (!isJson(req.headers["content-type"])) return send(res, 415, { error: "하문은 앱 화면에서만 받사옵니다." });
 
-    const { body, tooBig } = await readJson(req, 5000);
+    const { body, tooBig } = await readJson(req, MAX_IMAGE + 5000); // 사진이 함께 올 수 있음
     if (tooBig) return send(res, 413, { error: "하문이 너무 길어 받들 수 없사옵니다." });
     const error = validate(body);
     if (error) return send(res, 400, { error });
@@ -286,7 +301,11 @@ const server = http.createServer(async (req, res) => {
     const previousId = ownedPrevious(body.previousId, sid);
     const before = previousId ? historyOf(previousId) : [];
     const past = before.length >= MAX_TURNS * 2 ? [] : before;
-    const messages = [...past, { role: "user", content: body.message.trim() }];
+    const asked = body.message.trim();
+    const content = body.image
+      ? [{ type: "image", source: { type: "base64", media_type: "image/jpeg", data: body.image } }, { type: "text", text: asked }]
+      : asked;
+    const messages = [...past, { role: "user", content }];
     const reply = await claude.beta.messages.create({
       model: MODEL,
       max_tokens: MAX_OUTPUT,

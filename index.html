@@ -320,6 +320,9 @@
     .chips { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; }
     .chip { min-height: 44px; padding: 6px 12px; background: var(--pane); color: var(--ink); border: 1px solid var(--line); font-size: .9375rem; }
     form { display: flex; gap: 8px; }
+    .cam { flex: none; display: grid; place-items: center; width: 48px; min-height: 44px; border: 1px solid var(--ink); border-radius: var(--r-btn, 12px); background: #fff; cursor: pointer; }
+    .cam:focus-within { outline: 2px solid var(--gold); outline-offset: 2px; }
+    .msg img.shot { display: block; max-width: 100%; max-height: 240px; margin-bottom: 6px; border-radius: 10px; }
     input { flex: 1; min-width: 0; min-height: 48px; padding: 10px 12px; font: inherit; font-size: 1rem; color: inherit; background: #fff; border: 1px solid var(--ink); border-radius: 2px; }
     input::placeholder { color: var(--muted); }
 
@@ -620,6 +623,8 @@
     <div class="chips" id="chips"></div>
     <div class="btns" id="away" hidden><a class="primary" href="#route">동선에서 전각 이야기 보기</a><button type="button" class="secondary" id="recheck">해설사 다시 확인</button></div>
     <form id="form">
+      <!-- 전각을 찍으면 어느 전각인지 알아보고, 그 사진으로 이어 물을 수 있음 -->
+      <label class="cam"><input type="file" id="photo" accept="image/*" capture="environment" class="sr-only"><span class="sr-only">전각 사진 찍어 묻기</span><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg></label>
       <label for="q" class="sr-only">물음</label>
       <input id="q" maxlength="460" placeholder="하문하실 것을 적어 주시옵소서" autocomplete="off" required>
       <button class="primary">보내기</button>
@@ -1447,19 +1452,23 @@
       .finally(() => (b.textContent = guideAway ? "아직 자리에 없습니다 · 다시 확인" : "해설사 다시 확인"));
   });
 
-  async function send(message, retry = false) {
+  async function send(message, retry = false, image = null) {
     if (busy) return;
     busy = sendBtn.disabled = true;
     chips.hidden = true;
-    if (!retry) { add(message, "user"); asked.add(message); }
+    if (!retry) {
+      const mine = add(message, "user");
+      if (image) { const img = document.createElement("img"); img.className = "shot"; img.alt = "보낸 사진"; img.src = "data:image/jpeg;base64," + image; mine.prepend(img); }
+      asked.add(message);
+    }
     const wait = add("해설사가 답을 찾고 있사옵니다…", "bot pending");
     try {
       const r = await fetch("/api/chat", {
         method: "POST",
         headers: { "content-type": "application/json" },
         // 전각 카드에서 넘어왔으면 어느 전각 이야기인지 함께 보냄(화면의 '…에 대해 하문하시는 중'과 맞춤)
-        body: JSON.stringify({ message: ctxStop != null && !message.includes(STOPS[ctxStop].name) ? `[${STOPS[ctxStop].name}에 대한 물음] ${message}` : message, previousId, title: title() }),
-        signal: AbortSignal.timeout(30000), // 현장 데이터가 약해도 '찾는 중'에 갇히지 않게
+        body: JSON.stringify({ message: ctxStop != null && !message.includes(STOPS[ctxStop].name) ? `[${STOPS[ctxStop].name}에 대한 물음] ${message}` : message, previousId, title: title(), ...(image && { image }) }),
+        signal: AbortSignal.timeout(image ? 45000 : 30000), // 사진은 올리는 데 시간이 더 걸림 // 현장 데이터가 약해도 '찾는 중'에 갇히지 않게
       });
       const data = await r.json().catch(() => ({}));
       if (!r.ok) throw Object.assign(new Error(data.error || "지금은 아뢸 수 없사옵니다."), { away: r.status === 503 });
@@ -1477,7 +1486,7 @@
       if (!err.away) { // 해설사가 아예 없을 땐 다시 물어도 같으니 버튼을 내지 않음
         const again = document.createElement("button");
         again.textContent = "다시 보내기";
-        again.onclick = () => { box.remove(); send(message, true); };
+        again.onclick = () => { box.remove(); send(message, true, image); };
         box.append(again);
       }
       // 해설사가 안 될 때도 묻던 곳의 설명은 현판 아래에서 바로 볼 수 있게
@@ -1508,6 +1517,28 @@
     if (!message || busy) return; // 답을 기다리는 중엔 입력을 지우지 않고 남겨 둠
     q.value = "";
     send(message);
+  });
+  // 사진으로 묻기: 휴대폰 사진은 수 MB라 긴 변 1024px JPEG로 줄여 보냄(데이터·요금 절약). 입력창에 적은 물음이 있으면 함께
+  const photo = document.getElementById("photo");
+  async function shrink(file) {
+    const bmp = await createImageBitmap(file);
+    const k = Math.min(1, 1024 / Math.max(bmp.width, bmp.height));
+    const c = document.createElement("canvas");
+    c.width = Math.round(bmp.width * k); c.height = Math.round(bmp.height * k);
+    c.getContext("2d").drawImage(bmp, 0, 0, c.width, c.height);
+    return c.toDataURL("image/jpeg", 0.8).split(",")[1];
+  }
+  photo.addEventListener("change", async () => {
+    const file = photo.files[0];
+    photo.value = ""; // 같은 사진을 다시 골라도 change가 나게
+    if (!file || busy) return;
+    let image;
+    try { image = await shrink(file); } catch { return void add("이 사진은 열 수 없사옵니다. 다른 사진으로 다시 해 보시옵소서.", "err"); }
+    const message = q.value.trim() || "이 사진 속 전각은 어디이냐?";
+    q.value = "";
+    ctxStop = null; // 사진이 어느 전각인지는 해설사가 판단
+    document.getElementById("ctx").hidden = true;
+    send(message, false, image);
   });
 </script>
 </body>
