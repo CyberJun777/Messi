@@ -1166,7 +1166,9 @@
       const name = STOPS[i].name;
       document.getElementById("ctx-name").textContent = name;
       document.getElementById("ctx").hidden = false;
-      setChips([`${name}에 얽힌 이야기를 들려다오`, `${name}에서 꼭 볼 것은 무엇이냐?`, `${name}의 숨은 이야기를 아뢰어라`]);
+      setChips([`${name}에 얽힌 이야기를 들려다오`, `${name}에서 꼭 볼 것은 무엇이냐?`, `${name}의 숨은 이야기를 아뢰어라`,
+        `${name}의 이름에 담긴 뜻은 무엇이냐?`, `${name}에서 사진 찍기 좋은 자리는 어디냐?`, `${name}의 건축에서 눈여겨볼 것은 무엇이냐?`,
+        `${name}에서 있었던 큰 사건을 아뢰어라`, `${name} 다음엔 어디로 가면 좋겠느냐?`]);
       location.hash = "#chat";
     }
   });
@@ -1383,8 +1385,12 @@
     return div;
   }
 
+  // 한 번 물은 물음은 다음 물음 칩에서 뺌 (전각 칩도 같음)
+  const asked = new Set();
+  let chipList = [];
   function setChips(list) {
-    chips.replaceChildren(...list.map((t) => {
+    chipList = list;
+    chips.replaceChildren(...list.filter((t) => !asked.has(t)).slice(0, 3).map((t) => { // 남은 물음 가운데 앞의 셋만
       const b = document.createElement("button");
       b.type = "button";
       b.className = "chip";
@@ -1392,9 +1398,12 @@
       b.onclick = () => send(t);
       return b;
     }));
-    chips.hidden = guideAway;
+    chips.hidden = guideAway || !chips.children.length;
   }
-  const GENERAL = ["경복궁은 언제 지었느냐?", "한 시간이면 어디를 보면 좋겠느냐?", "근정전은 무엇 하던 곳이냐?"];
+  const GENERAL = ["경복궁은 언제 지었느냐?", "한 시간이면 어디를 보면 좋겠느냐?", "근정전은 무엇 하던 곳이냐?",
+    "경복궁이라는 이름은 무슨 뜻이냐?", "임진왜란 때 경복궁은 어찌 되었느냐?", "경회루에서는 무엇을 하였느냐?",
+    "왕비는 어디서 지냈느냐?", "일제강점기에 경복궁은 어찌 되었느냐?", "수문장 교대의식은 무엇이냐?",
+    "향원정 다리는 왜 다시 놓았느냐?", "아이와 함께라면 어디가 좋겠느냐?", "궁에서 왕은 하루를 어찌 보냈느냐?"];
   setChips(GENERAL);
   // 전각에서 넘어온 물음을 풀고 궁 전체 물음으로: 이후 물음에 그 전각 이름이 붙지 않게
   document.getElementById("ctx-clear").addEventListener("click", () => {
@@ -1422,7 +1431,7 @@
     guideAway = false;
     document.body.classList.remove("away");
     form.hidden = false;
-    chips.hidden = false;
+    setChips(chipList);
     document.getElementById("away").hidden = true;
     document.getElementById("hello").textContent = `${title()}, 해설사 대령하였사옵니다. 궁금하신 것을 하문하시거나 아래 물음을 눌러 주시옵소서.`;
   }
@@ -1442,7 +1451,7 @@
     if (busy) return;
     busy = sendBtn.disabled = true;
     chips.hidden = true;
-    if (!retry) add(message, "user");
+    if (!retry) { add(message, "user"); asked.add(message); }
     const wait = add("해설사가 답을 찾고 있사옵니다…", "bot pending");
     try {
       const r = await fetch("/api/chat", {
@@ -1481,7 +1490,7 @@
       }
     } finally {
       busy = sendBtn.disabled = false;
-      chips.hidden = guideAway;
+      setChips(chipList); // 방금 물은 칩을 빼고 다시 그림
     }
   }
 
