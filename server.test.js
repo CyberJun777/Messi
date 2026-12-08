@@ -5,12 +5,13 @@ import { validate, allow, isJson, IMAGE_PATH, readStops, stopFacts, ownedPreviou
 
 test("cleanProgress keeps only real stop numbers and sane times", () => {
   const now = Date.parse("2026-12-07T12:00:00Z");
-  assert.deepEqual(cleanProgress({ seen: [0, 1, 1, 9, 10, -1, "2", 1.5], skipped: [3, 1], doneAt: now - 1000, at: now - 500 }, 10, now),
-    { seen: [0, 1, 9], skipped: [3], doneAt: now - 1000, at: now - 500 }); // 본 곳은 건너뜀에서 뺌
+  assert.deepEqual(cleanProgress({ seen: [0, 1, 1, 9, 10, -1, "2", 1.5], skipped: [3, 1], startedAt: now - 5000, doneAt: now - 1000, at: now - 500 }, 10, now),
+    { seen: [0, 1, 9], skipped: [3], startedAt: now - 5000, doneAt: now - 1000, at: now - 500 }); // 본 곳은 건너뜀에서 뺌
   assert.equal(cleanProgress({ seen: "0,1", skipped: [] }, 10, now), null);
   assert.equal(cleanProgress(null, 10, now), null);
   const odd = cleanProgress({ seen: [], skipped: [], doneAt: now + 10 * 864e5, at: "soon" }, 10, now);
   assert.equal(odd.doneAt, null); // 먼 미래 시각은 버림
+  assert.equal(odd.startedAt, null); // 시작 시각이 없던 옛 기록도 받음
   assert.equal(odd.at, now); // 이상한 시각이면 서버 시각
 });
 

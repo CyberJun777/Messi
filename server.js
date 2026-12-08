@@ -175,7 +175,8 @@ export function cleanProgress(p, count, now = Date.now()) {
   const seen = ids(p.seen), skipped = ids(p.skipped);
   if (!seen || !skipped) return null;
   const okTime = (t) => Number.isFinite(t) && t > 0 && t <= now + 864e5;
-  return { seen, skipped: skipped.filter((i) => !seen.includes(i)), doneAt: okTime(p.doneAt) ? p.doneAt : null, at: okTime(p.at) ? p.at : now };
+  return { seen, skipped: skipped.filter((i) => !seen.includes(i)), startedAt: okTime(p.startedAt) ? p.startedAt : null,
+    doneAt: okTime(p.doneAt) ? p.doneAt : null, at: okTime(p.at) ? p.at : now };
 }
 
 // 요청 본문(JSON)을 읽음. 조각마다 따로 글자로 바꾸면 조각 경계에 걸친 한글(3바이트)이 깨지므로, 이어서 풀도록 맡김

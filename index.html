@@ -449,6 +449,11 @@
     #me-stops small { margin-left: auto; color: var(--muted); font-size: .875rem; }
     #me-stops .seen small { color: var(--ink); font-weight: 700; }
     #cert-left { margin: 0; }
+    .facts { display: grid; grid-template-columns: max-content 1fr; gap: 6px 14px; margin: 4px 0 12px; font-size: .9375rem; }
+    .facts:empty { display: none; }
+    .facts dt { color: var(--muted); }
+    .facts dd { margin: 0; font-weight: 600; font-variant-numeric: tabular-nums; }
+    .cert-facts { margin: 16px auto 0; padding: 12px 0 0; border-top: 1px solid var(--line); max-width: 22rem; text-align: left; }
     .cert { margin-top: 4px; }
     .cert .cert-h { margin: 4px 0 12px; font-size: 1.75rem; }
     .cert .cert-who { margin-bottom: 10px; font-size: 1.0625rem; }
@@ -678,6 +683,7 @@
       <h3><svg class="ic" aria-hidden="true"><use href="#i-route"/></svg>행차 기록</h3>
       <p id="me-progress"></p>
       <div class="bar" aria-hidden="true"><div id="me-bar"></div></div>
+      <dl class="facts" id="me-visit"></dl>
       <ol id="me-stops"></ol>
       <p class="muted" style="margin-top:8px">로그인하신 동안의 행차 기록은 계정에도 남아, 다른 기기에서 로그인하셔도 이어 보실 수 있사옵니다.</p>
     </div>
@@ -693,6 +699,12 @@
           <h3 class="cert-h">경복궁 순행 이수증</h3>
           <p class="cert-who">성명 <b id="cert-name"></b></p>
           <p>위 사람은 광화문에서 집옥재까지 경복궁 열 곳의 전각을 빠짐없이 <b>순행하였기에</b> 이 증서를 내리노라.</p>
+          <dl class="facts cert-facts">
+            <dt>발급일</dt><dd id="cert-issued"></dd>
+            <dt>방문 일시</dt><dd id="cert-visit"></dd>
+            <dt>둘러본 시간</dt><dd id="cert-span"></dd>
+            <dt>증서 번호</dt><dd id="cert-no"></dd>
+          </dl>
           <div class="foot"><span class="date" id="cert-date"></span><span class="seal" role="img" aria-label="어보: 순행완수"><i>完</i><i>巡</i><i>遂</i><i>行</i></span></div>
           <p class="cert-note">궁금하궁 행차 기록으로 만든 기념 증서이며, 공식 증명서가 아니옵니다.</p>
         </div>
@@ -803,6 +815,9 @@
   let lastSig = progressSig();
   let account = null; // 카카오로 로그인한 사람 { nickname }. 있으면 '내 정보' 탭과 기록 맞추기를 켬
   const save = () => {
+    // 방문 시작 = 첫 전각을 '보았노라' 한 때. 본 곳이 모두 지워지면 시작도 지움(이수증의 방문 시간에 씀)
+    if (state.seen.length && !state.startedAt) state.startedAt = Date.now();
+    if (!state.seen.length) delete state.startedAt;
     const changed = progressSig() !== lastSig;
     if (changed) { state.at = Date.now(); lastSig = progressSig(); }
     try { localStorage.setItem("gbg-route", JSON.stringify(state)); } catch {}
@@ -815,7 +830,7 @@
     clearTimeout(pushTimer);
     pushTimer = setTimeout(() => fetch("/api/progress", {
       method: "PUT", headers: { "content-type": "application/json" },
-      body: JSON.stringify({ seen: state.seen, skipped: state.skipped, doneAt: state.doneAt ?? null, at: state.at ?? Date.now() }),
+      body: JSON.stringify({ seen: state.seen, skipped: state.skipped, startedAt: state.startedAt ?? null, doneAt: state.doneAt ?? null, at: state.at ?? Date.now() }),
     }).catch(() => {}), 600); // 연달아 누르면 마지막 것만 보냄. 오프라인이면 다음 변경 때 다시 보냄
   }
   async function pullProgress() {
@@ -823,7 +838,7 @@
     if (!r.ok) return;
     const { progress: p } = await r.json();
     if (p && (p.at ?? 0) > (state.at ?? 0)) { // 다른 기기에서 더 나중에 적은 기록
-      state = { ...state, seen: p.seen, skipped: p.skipped, doneAt: p.doneAt ?? undefined, at: p.at };
+      state = { ...state, seen: p.seen, skipped: p.skipped, startedAt: p.startedAt ?? undefined, doneAt: p.doneAt ?? undefined, at: p.at };
       lastSig = progressSig();
       try { localStorage.setItem("gbg-route", JSON.stringify(state)); } catch {}
       paint();
@@ -1010,6 +1025,13 @@
 
   // 내 정보(로그인한 사람만): 행차 기록과 이수증. 열 곳을 모두 '본 곳'으로 적어야 이수증이 나옴(건너뛴 곳이 있으면 아직)
   const dateText = (t) => new Date(t).toLocaleDateString("ko-KR", { year: "numeric", month: "long", day: "numeric" });
+  const timeText = (t) => new Date(t).toLocaleTimeString("ko-KR", { hour: "numeric", minute: "2-digit" });
+  const spanText = (ms) => { const m = Math.max(1, Math.round(ms / 60000)), h = Math.floor(m / 60);
+    return h ? `${h}시간${m % 60 ? ` ${m % 60}분` : ""}` : `${m}분`; };
+  console.assert(spanText(30_000) === "1분" && spanText(75 * 60000) === "1시간 15분" && spanText(120 * 60000) === "2시간", "spanText");
+  // 시작과 끝이 같은 날이면 날짜는 한 번만
+  const visitText = (a, b) => `${dateText(a)} ${timeText(a)} ~ ${dateText(a) === dateText(b) ? "" : dateText(b) + " "}${timeText(b)}`;
+  const factRows = (rows) => rows.flatMap(([k, v]) => { const dt = document.createElement("dt"), dd = document.createElement("dd"); dt.textContent = k; dd.textContent = v; return [dt, dd]; });
   function paintMe() {
     if (!account) return;
     const n = state.seen.length, all = n === STOPS.length;
@@ -1033,6 +1055,19 @@
     document.getElementById("cert-left").textContent = `열 곳을 모두 보시면 이수증이 내려지옵니다. 아직 ${STOPS.length - n}곳이 남았사옵니다.`;
     document.getElementById("cert-name").textContent = account.nickname;
     document.getElementById("cert-date").textContent = dateText(state.doneAt || Date.now());
+    // 방문 시간: 시작은 첫 '보았노라', 끝은 열 곳을 마친 때. 이 기능 전에 마친 기록엔 시작 시각이 없음
+    const { startedAt: a, doneAt: b } = state;
+    document.getElementById("me-visit").replaceChildren(...factRows(!a ? [] : [
+      ["행차 시작", `${dateText(a)} ${timeText(a)}`],
+      b ? ["행차 마침", `${dateText(b)} ${timeText(b)}`] : ["지금까지", spanText(Date.now() - a)],
+      ...(b ? [["둘러본 시간", spanText(b - a)]] : []),
+    ]));
+    const done = b || Date.now();
+    document.getElementById("cert-issued").textContent = dateText(done);
+    document.getElementById("cert-visit").textContent = a ? visitText(a, done) : "기록 없음";
+    document.getElementById("cert-span").textContent = a ? spanText(done - a) : "기록 없음";
+    const ymd = new Date(done).toLocaleDateString("sv-SE").replaceAll("-", ""); // 20261208
+    document.getElementById("cert-no").textContent = `궁금하궁 제${ymd}-${String(done).slice(-4)}호`;
     document.getElementById("done-cert").hidden = !all; // 마친 자리에서 바로 이수증으로
   }
   document.getElementById("cert-print").addEventListener("click", () => {
