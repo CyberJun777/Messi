@@ -3,11 +3,12 @@ import vm from "node:vm";
 import { randomUUID } from "node:crypto";
 import { readFile, writeFile, mkdir, rename } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
-import { GoogleGenAI } from "@google/genai";
+import Anthropic from "@anthropic-ai/sdk";
 
-// shortcut: free-tier model availability isn't documented; override with GEMINI_MODEL if this one is rejected.
-const MODEL = process.env.GEMINI_MODEL ?? "gemini-3.5-flash-lite";
-const MAX_OUTPUT = 700; // 3~6문장이면 넉넉함: 긴 답으로 요금이 새지 않게
+const MODEL = process.env.CLAUDE_MODEL ?? "claude-opus-5-5";
+// 3~6문장 답 + 짧은 생각(이 모델은 생각을 끌 수 없고, 생각도 이 한도 안에서 셈). 요금이 새지 않게 상한을 둠
+const MAX_OUTPUT = 2000;
+const MAX_TURNS = 10; // 대화가 길어지면 새로 시작: 앞 대화를 통째로 다시 보내므로 요금이 계속 불어남
 
 // 전각 설명은 화면(index.html의 STOPS)이 원본: 해설사도 같은 글을 읽어 둘이 어긋나지 않게
 export function readStops(html) {
@@ -21,6 +22,7 @@ export const stopFacts = (stops) => stops.map((s, i) =>
 const facts = await readFile(new URL("./data/gyeongbokgung.md", import.meta.url), "utf8");
 const STOPS = readStops(await readFile(new URL("./index.html", import.meta.url), "utf8"));
 const SYSTEM = `당신은 경복궁 안내 앱 '궁금하궁'의 해설사 챗봇입니다. 관람객을 "전하"로 모시고, 사극 말투("~하옵니다", "~이옵니다")로 짧게(3~6문장) 대답하세요.
+- 답은 채팅 말풍선에 글자 그대로 보입니다. **굵게**, #제목, 목록 기호 같은 마크다운은 쓰지 말고 평문으로 쓰세요.
 - 길 안내와 찾아볼 것은 말투보다 분명함이 먼저입니다. 장소 이름과 방향은 짧고 정확하게 쓰세요.
 - 질문 앞에 "[○○에 대한 물음]"이 붙어 있으면 그 전각에 대한 질문으로 이해하세요.
 - 아래 자료를 우선으로 대답하고, 자료에 없는 사실은 지어내지 마세요. 자료로 답할 수 없으면 "자료에 없어 확실히 아뢸 수 없사옵니다"라고 밝히고 현장 안내판이나 공식 사이트를 권하세요.
@@ -40,7 +42,7 @@ export function validate(body) {
   return null;
 }
 
-// 요금 방패: 한 사람(IP)당 1분에 8번·하루 40번, 서버 전체 하루 500번까지만 Gemini를 부름
+// 요금 방패: 한 사람(IP)당 1분에 8번·하루 40번, 서버 전체 하루 500번까지만 Claude를 부름
 // 한 사람 하루 몫을 따로 두어야, 한 사람이 1분 한도로 계속 보내 한 시간 만에 모두의 하루 몫을 다 쓰지 못함
 // shortcut: memory-only and keyed on the socket address; behind a proxy every visitor shares one IP, so read a trusted forwarded header there.
 const PER_MIN = 8, PER_VISITOR_DAY = 40, PER_DAY = 500;
@@ -62,9 +64,10 @@ export function allow(ip, now = Date.now()) {
   return null;
 }
 
-if (!process.env.GEMINI_API_KEY) console.warn("⚠ .env 파일에 GEMINI_API_KEY가 없어서 챗봇이 대답하지 못합니다.");
+const GUIDE_READY = Boolean(process.env.ANTHROPIC_API_KEY);
+if (!GUIDE_READY) console.warn("⚠ .env 파일에 ANTHROPIC_API_KEY가 없어서 챗봇이 대답하지 못합니다.");
 if (!process.env.KAKAO_REST_API_KEY) console.warn("⚠ .env 파일에 KAKAO_REST_API_KEY가 없어서 카카오 로그인은 '준비 중'으로 보입니다.");
-const ai = new GoogleGenAI({}); // reads GEMINI_API_KEY from .env
+const claude = new Anthropic(); // reads ANTHROPIC_API_KEY from .env
 
 // Trust boundary: 다른 사이트의 페이지는 text/plain·form 형식으로만 사전 확인(preflight) 없이 POST할 수 있음.
 // JSON만 받으면 남의 사이트가 방문자 브라우저로 해설사 몫을 써 버리지 못함 (이 서버는 CORS 허락을 내주지 않음)
@@ -87,12 +90,14 @@ async function sendFile(res, file, type) {
 
 // 대화 이어 가기(previousId)는 그 대화를 시작한 브라우저만: 남의 대화 번호를 넣어도 이어지지 않게
 // shortcut: memory-only, a restart forgets owners and conversations just start fresh; move to a store when running more than one server.
-const owners = new Map(); // 대화 번호 → 브라우저 표(sid)
+// Claude는 대화를 기억하지 않으니 서버가 주고받은 글을 들고 있다가 매번 다시 보냄(생각 블록은 빼고 글만)
+const owners = new Map(); // 대화 번호 → { sid: 브라우저 표, messages: 지난 물음과 답 }
 export function ownedPrevious(previousId, sid) {
-  return previousId != null && owners.get(previousId) === sid ? previousId : null;
+  return previousId != null && owners.get(previousId)?.sid === sid ? previousId : null;
 }
-export function remember(id, sid) {
-  owners.set(id, sid);
+export const historyOf = (id) => owners.get(id)?.messages ?? [];
+export function remember(id, sid, messages = []) {
+  owners.set(id, { sid, messages });
   if (owners.size > 5000) owners.delete(owners.keys().next().value); // 가장 오래된 것부터 잊음
 }
 const SID = /(?:^|;\s*)gbg_sid=([\w-]{36})(?:;|$)/;
@@ -197,7 +202,7 @@ const server = http.createServer(async (req, res) => {
     // 오프라인 대비 서비스 워커: 늘 새 판을 받도록 캐시하지 않음
     if (req.method === "GET" && req.url === "/sw.js") return await sendFile(res, "./sw.js", "text/javascript; charset=utf-8");
     // 해설사가 대답할 수 있는지: 화면이 묻기 전에 미리 '자리 비움'을 보이게
-    if (req.method === "GET" && req.url === "/api/guide") return send(res, 200, { ready: Boolean(process.env.GEMINI_API_KEY) });
+    if (req.method === "GET" && req.url === "/api/guide") return send(res, 200, { ready: GUIDE_READY });
     if (req.method === "GET" && IMAGE_PATH.test(req.url)) {
       let img;
       try { img = await readFile(new URL("." + req.url, import.meta.url)); } catch { return send(res, 404, { error: "없는 이미지입니다." }); }
@@ -266,20 +271,30 @@ const server = http.createServer(async (req, res) => {
     // 503: 오늘은 다시 물어도 같으니 화면이 재시도 버튼 대신 동선 안내를 보임
     if (limited === "visitor") return send(res, 503, { error: "오늘 하문하실 몫을 다 쓰셨사옵니다. 내일 다시 하문해 주시옵소서. 전각 설명은 동선에서 보실 수 있사옵니다." });
     if (limited === "day") return send(res, 503, { error: "해설사가 오늘 아뢸 몫을 다하였사옵니다. 내일 다시 하문해 주시옵소서. 전각 설명은 동선에서 보실 수 있사옵니다." });
-    if (!process.env.GEMINI_API_KEY) return send(res, 503, { error: "해설사가 오늘은 자리를 비웠사옵니다. 전각 설명은 동선에서 보실 수 있사옵니다." });
+    if (!GUIDE_READY) return send(res, 503, { error: "해설사가 오늘은 자리를 비웠사옵니다. 전각 설명은 동선에서 보실 수 있사옵니다." });
 
     const sid = (req.headers.cookie ?? "").match(SID)?.[1] ?? randomUUID();
     const previousId = ownedPrevious(body.previousId, sid);
-    const interaction = await ai.interactions.create({
+    const before = previousId ? historyOf(previousId) : [];
+    const past = before.length >= MAX_TURNS * 2 ? [] : before;
+    const messages = [...past, { role: "user", content: body.message.trim() }];
+    const reply = await claude.beta.messages.create({
       model: MODEL,
-      input: body.message.trim(),
-      system_instruction: SYSTEM, // not carried over by previous_interaction_id, so sent every turn
-      generation_config: { max_output_tokens: MAX_OUTPUT }, // interaction-scoped too
-      ...(previousId ? { previous_interaction_id: previousId } : {}),
+      max_tokens: MAX_OUTPUT,
+      output_config: { effort: "low" }, // 짧은 안내 대화라 깊은 생각이 필요 없음
+      system: SYSTEM,
+      cache_control: { type: "ephemeral" }, // 긴 자료(system)를 매번 새로 읽지 않게 캐시
+      betas: ["server-side-fallback-2026-07-01"],
+      fallbacks: "default", // 안전 판단으로 답을 거절하면 서버가 알맞은 다른 모델로 다시 답함
+      messages,
     });
-    remember(interaction.id, sid);
-    send(res, 200, { text: interaction.output_text ?? "답을 짓지 못하였사옵니다. 다시 하문해 주시옵소서.", id: interaction.id },
-      { "set-cookie": `gbg_sid=${sid}; Path=/api; HttpOnly; SameSite=Strict; Max-Age=86400` });
+    const text = reply.stop_reason === "refusal"
+      ? "그 물음에는 아뢸 수 없사옵니다. 경복궁 이야기로 다시 하문해 주시옵소서."
+      : reply.content.filter((b) => b.type === "text").map((b) => b.text).join("").trim() || "답을 짓지 못하였사옵니다. 다시 하문해 주시옵소서.";
+    const id = randomUUID();
+    if (previousId) owners.delete(previousId); // 다음 물음은 새 번호로 이어 가니 옛 번호는 버림
+    remember(id, sid, [...messages, { role: "assistant", content: text }]);
+    send(res, 200, { text, id }, { "set-cookie": `gbg_sid=${sid}; Path=/api; HttpOnly; SameSite=Strict; Max-Age=86400` });
   } catch (e) {
     console.error(e);
     // 이미 답을 보내기 시작했으면 머리를 다시 쓸 수 없음: 여기서 또 던지면 처리 안 된 오류로 서버 전체가 멈춤

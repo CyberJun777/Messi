@@ -7,6 +7,6 @@
     "test": "node --test"
   },
   "dependencies": {
-    "@google/genai": "^3.2.0"
+    "@anthropic-ai/sdk": "^1.18.0"
   }
 }

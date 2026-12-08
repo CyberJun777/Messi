@@ -196,7 +196,7 @@
     <div><b>전각 자료 한 곳</b><span>index.html STOPS · 공식 출처 대조</span></div><div class="arr">→</div>
     <div><b>화면</b><span>Leaflet 지도 · GPS · 오프라인 저장</span></div><div class="arr">→</div>
     <div><b>서버</b><span>해설사에게 자료 전달 · 카카오 로그인 · 계정별 기록(store/db.json)</span></div><div class="arr">→</div>
-    <div><b>Gemini 해설사</b><span>자료에 없으면 모른다고 답함</span></div>
+    <div><b>Claude 해설사</b><span>자료에 없으면 모른다고 답함</span></div>
   </div>
 </section>
 
@@ -397,7 +397,7 @@
 
   async function send() {
     await tab("chat"); mark(5);
-    if (!q("#away").hidden) return note("해설사 열쇠가 없어 '자리 비움' 화면이 보임 (.env의 GEMINI_API_KEY 필요)");
+    if (!q("#away").hidden) return note("해설사 열쇠가 없어 '자리 비움' 화면이 보임 (.env의 ANTHROPIC_API_KEY 필요)");
     q("#q").value = document.getElementById("ask").value; q("#form").requestSubmit();
     note("해설사에게 물음을 보냄");
   }

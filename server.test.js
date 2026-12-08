@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { validate, allow, isJson, IMAGE_PATH, readStops, stopFacts, ownedPrevious, remember, readCookie, kakaoAuthorizeUrl, nicknameOf, cleanProgress } from "./server.js";
+import { validate, allow, isJson, IMAGE_PATH, readStops, stopFacts, ownedPrevious, remember, historyOf, readCookie, kakaoAuthorizeUrl, nicknameOf, cleanProgress } from "./server.js";
 
 test("cleanProgress keeps only real stop numbers and sane times", () => {
   const now = Date.parse("2026-12-07T12:00:00Z");
@@ -55,6 +55,10 @@ test("a conversation continues only for the browser that started it", () => {
   assert.equal(ownedPrevious("conv-1", "sid-b"), null); // 남의 대화 번호는 새 대화로
   assert.equal(ownedPrevious("unknown", "sid-a"), null);
   assert.equal(ownedPrevious(null, "sid-a"), null);
+  const past = [{ role: "user", content: "근정전?" }, { role: "assistant", content: "정전이옵니다." }];
+  remember("conv-2", "sid-a", past);
+  assert.deepEqual(historyOf("conv-2"), past); // 다음 물음 때 다시 보낼 지난 대화
+  assert.deepEqual(historyOf("unknown"), []);
 });
 
 test("allow caps each visitor at 8 chat calls a minute", () => {
