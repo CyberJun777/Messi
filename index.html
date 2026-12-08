@@ -158,6 +158,10 @@
     .sns.kakao { background: #fee500; border-color: #fee500; color: rgba(0, 0, 0, .85); }
     #guest { width: 100%; min-height: 56px; font-size: 1.125rem; }
     /* 아직 안 되는 간편 로그인은 한 단 낮춰 작게: 첫 결정에서 되는 길이 먼저 보이게 */
+    .titles { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 0 0 4px; padding: 0; border: 0; }
+    .titles legend { grid-column: 1 / -1; padding: 0 0 2px; font-size: .9375rem; color: var(--muted); text-align: center; }
+    .titles button { min-height: 44px; font-size: 1.0625rem; }
+    .titles button[aria-pressed="true"] { background: var(--lacquer); color: var(--gold); border-color: var(--lacquer); }
     .sns-note { margin: 6px 0 0; font-size: .8125rem; color: var(--muted); text-align: center; text-wrap: balance; }
     .sns { min-height: 44px; font-size: .9375rem; }
     #login-msg { margin: 0; padding: 10px 14px; background: var(--band); color: var(--hanji); font-size: .9375rem; }
@@ -542,6 +546,10 @@
       <p class="lede">열 곳의 전각을 따라 걸으시면, 눈앞에서 찾아보실 것을 짚어 드리옵니다.</p>
     </div>
     <div class="login-actions">
+      <fieldset class="titles"><legend>어떻게 모실까요?</legend>
+        <button type="button" class="secondary" data-title="대감" aria-pressed="false">대감</button>
+        <button type="button" class="secondary" data-title="마님" aria-pressed="false">마님</button>
+      </fieldset>
       <button type="button" class="primary" id="guest">입궐하기 · 바로 시작</button>
       <p class="sns-note">간편 로그인은 준비 중이옵니다. 로그인 없이도 모든 기능을 쓰실 수 있사옵니다.</p>
       <button type="button" class="sns kakao" data-sns="카카오">
@@ -592,12 +600,12 @@
     <p><button class="linkish" id="reset">처음부터 다시</button></p>
     <dialog id="reward" aria-labelledby="reward-h">
       <div class="gyoji">
-        <p class="lbl" lang="ko-Hani">賀箋</p>
+        <p class="lbl" lang="ko-Hani">令旨</p>
         <h2 id="reward-h">경복궁 순행 완수</h2>
         <img src="images/king.webp" alt="" width="75" height="120">
-        <p>전하, 열 곳의 전각을 빠짐없이 <b>순행하셨사옵니다</b>. 온 조정이 엎드려 경하드리옵나이다.</p>
+        <p>왕세자가 이르노라. <span class="ttl">대감</span>이 열 곳의 전각을 빠짐없이 <b>순행하였으니</b> 그 정성이 갸륵하도다. 이에 <b class="honor">경복궁 순행 대감</b>의 칭호를 내리노라.</p>
         <div class="foot"><span class="date" id="reward-date"></span><span class="seal" role="img" aria-label="어보: 순행완수"><i>完</i><i>巡</i><i>遂</i><i>行</i></span></div>
-        <form method="dialog"><button class="primary" type="submit">기특하도다</button></form>
+        <form method="dialog"><button class="primary" type="submit">황공하옵니다</button></form>
       </div>
     </dialog>
     <div id="toast" role="status" hidden><span id="toast-msg">본 곳 기록을 지웠사옵니다.</span><button type="button" id="undo">되돌리기</button></div>
@@ -607,7 +615,7 @@
     <div class="chat-head"><img src="images/sinha.webp" alt="" width="45" height="66"><h2 id="chat-h">해설사에게 하문하기</h2></div>
     <div class="ctx" id="ctx" hidden><span><b id="ctx-name"></b> 이야기 중</span><span><a href="#route">동선으로</a><button type="button" id="ctx-clear">전체 물음으로</button></span></div>
     <div id="log" aria-live="polite">
-      <div class="msg bot" id="hello">전하, 해설사 대령하였사옵니다. 궁금하신 것을 하문하시거나 아래 물음을 눌러 주시옵소서.</div>
+      <div class="msg bot" id="hello"><span class="ttl">대감</span>, 해설사 대령하였사옵니다. 궁금하신 것을 하문하시거나 아래 물음을 눌러 주시옵소서.</div>
     </div>
     <div class="chips" id="chips"></div>
     <div class="btns" id="away" hidden><a class="primary" href="#route">동선에서 전각 이야기 보기</a><button type="button" class="secondary" id="recheck">해설사 다시 확인</button></div>
@@ -674,8 +682,8 @@
     <div class="sect who-card">
       <img src="images/king.webp" alt="" width="45" height="72">
       <div>
-        <p><b id="me-name"></b> 전하</p>
-        <p class="muted">카카오 계정으로 입궐하셨사옵니다.</p>
+        <p><b id="me-name"></b> <span class="ttl">대감</span></p>
+        <p class="muted">카카오 계정으로 입궐하셨사옵니다. <button type="button" class="linkish" id="me-title">마님으로 모시기</button></p>
       </div>
       <button type="button" class="secondary" id="me-logout">로그아웃</button>
     </div>
@@ -698,8 +706,9 @@
           <p class="lbl" lang="ko-Hani">修了證</p>
           <h3 class="cert-h">경복궁 순행 이수증</h3>
           <p class="cert-who">성명 <b id="cert-name"></b></p>
-          <p>위 사람은 광화문에서 집옥재까지 경복궁 열 곳의 전각을 빠짐없이 <b>순행하였기에</b> 이 증서를 내리노라.</p>
+          <p>왕세자가 이르노라. 위 <span class="ttl">대감</span>은 광화문에서 집옥재까지 경복궁 열 곳의 전각을 빠짐없이 <b>순행하였기에</b> 칭호와 이 증서를 내리노라.</p>
           <dl class="facts cert-facts">
+            <dt>내린 칭호</dt><dd class="honor">경복궁 순행 대감</dd>
             <dt>발급일</dt><dd id="cert-issued"></dd>
             <dt>방문 일시</dt><dd id="cert-visit"></dd>
             <dt>둘러본 시간</dt><dd id="cert-span"></dd>
@@ -1202,6 +1211,31 @@
   // 카카오 로그인에서 돌아옴: ?login=kakao(성공) / cancel(취소) / fail(실패) / off(서버에 열쇠 없음)
   // 스플래시·첫 화면을 고르기 전에 처리해야, 성공한 사람이 로그인 화면을 다시 보지 않음
   const loginMsg = document.getElementById("login-msg");
+  // 호칭: 입궐할 때 고르는 '대감'·'마님'. 고르기 전에 들어온 옛 기록과 시연 콘솔은 대감으로 모심(내 정보에서 바꿈)
+  const title = () => { try { return localStorage.getItem("gbg-title") || "대감"; } catch { return "대감"; } };
+  const chosen = () => { try { return localStorage.getItem("gbg-title"); } catch { return null; } };
+  function applyTitle() {
+    const t = title();
+    document.querySelectorAll(".ttl").forEach((e) => (e.textContent = t));
+    document.querySelectorAll(".honor").forEach((e) => (e.textContent = `경복궁 순행 ${t}`));
+    document.querySelectorAll("[data-title]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.title === chosen())));
+    document.getElementById("me-title").textContent = `${t === "대감" ? "마님" : "대감"}으로 모시기`;
+    if (account) document.getElementById("who-name").textContent = `${account.nickname} ${t}`;
+    if (!guideAway) document.getElementById("hello").textContent = `${t}, 해설사 대령하였사옵니다. 궁금하신 것을 하문하시거나 아래 물음을 눌러 주시옵소서.`;
+  }
+  function setTitle(t) {
+    try { localStorage.setItem("gbg-title", t); } catch {}
+    applyTitle();
+  }
+  document.querySelectorAll("[data-title]").forEach((b) => b.addEventListener("click", () => { setTitle(b.dataset.title); loginMsg.textContent = ""; }));
+  document.getElementById("me-title").addEventListener("click", () => setTitle(title() === "대감" ? "마님" : "대감"));
+  // 입궐 전에 호칭부터: 고르지 않고 누르면 알려 주고 고르는 단추로 초점
+  const needTitle = () => {
+    if (chosen()) return false;
+    loginMsg.textContent = "먼저 '대감'이나 '마님'을 골라 주시옵소서.";
+    document.querySelector("[data-title]").focus();
+    return true;
+  };
   const loginResult = new URLSearchParams(location.search).get("login");
   if (loginResult === "kakao") {
     try { localStorage.setItem("gbg-entered", "1"); } catch {}
@@ -1256,6 +1290,7 @@
     gate.classList.remove("open");
   });
   document.getElementById("guest").addEventListener("click", () => {
+    if (needTitle()) return;
     try { localStorage.setItem("gbg-entered", "1"); } catch {}
     openGate();
     location.hash = "#route";
@@ -1268,7 +1303,7 @@
   function setAccount(u) {
     account = u;
     who.hidden = navMe.hidden = !u;
-    if (u) document.getElementById("who-name").textContent = `${u.nickname} 전하`;
+    if (u) document.getElementById("who-name").textContent = `${u.nickname} ${title()}`;
     paintMe();
     if (location.hash === "#me") u ? showTab() : (location.hash = "#route"); // 로그아웃하면 내 정보에서 나감
   }
@@ -1277,6 +1312,7 @@
   kakaoBtn.insertAdjacentHTML("beforeend", "<small>(준비 중)</small>");
   kakaoBtn.addEventListener("click", () => {
     if (kakaoReady) {
+      if (needTitle()) return;
       // 발표 콘솔(폰 목업) 안이면 콘솔이 작은 창으로 카카오 로그인을 띄움: 카카오 화면은 남의 페이지 안에 넣을 수 없음
       try { if (window.top !== window && typeof top.demoKakao === "function") return void top.demoKakao(); } catch {}
       return void (location.href = "/auth/kakao");
@@ -1380,20 +1416,20 @@
       awayLink.onclick = () => items.forEach((d, k) => (d.open = k === ctxStop));
     }
     document.getElementById("away").hidden = false;
-    document.getElementById("hello").textContent = "전하, 해설사가 오늘은 자리를 비웠사옵니다. 전각 이야기는 동선의 현판 아래에 적어 두었사옵니다.";
+    document.getElementById("hello").textContent = `${title()}, 해설사가 오늘은 자리를 비웠사옵니다. 전각 이야기는 동선의 현판 아래에 적어 두었사옵니다.`;
   }
-  const HELLO = document.getElementById("hello").textContent;
   function setBack() { // 해설사가 돌아왔으면 묻는 길을 다시 엶
     guideAway = false;
     document.body.classList.remove("away");
     form.hidden = false;
     chips.hidden = false;
     document.getElementById("away").hidden = true;
-    document.getElementById("hello").textContent = HELLO;
+    document.getElementById("hello").textContent = `${title()}, 해설사 대령하였사옵니다. 궁금하신 것을 하문하시거나 아래 물음을 눌러 주시옵소서.`;
   }
   // 묻기 전에 미리 알 수 있게 화면을 열 때 한 번 확인 (오프라인이면 그냥 둠)
   const checkGuide = () => fetch("/api/guide").then((r) => r.json()).then((d) => (d.ready === false ? setAway() : setBack(), d.ready));
   checkGuide().catch(() => {});
+  applyTitle(); // 해설사 상태(guideAway)가 정해진 뒤라야 인사말을 고칠 수 있어 여기서
   document.getElementById("recheck").addEventListener("click", (e) => {
     const b = e.currentTarget;
     b.textContent = "확인 중…";
@@ -1413,7 +1449,7 @@
         method: "POST",
         headers: { "content-type": "application/json" },
         // 전각 카드에서 넘어왔으면 어느 전각 이야기인지 함께 보냄(화면의 '…에 대해 하문하시는 중'과 맞춤)
-        body: JSON.stringify({ message: ctxStop != null && !message.includes(STOPS[ctxStop].name) ? `[${STOPS[ctxStop].name}에 대한 물음] ${message}` : message, previousId }),
+        body: JSON.stringify({ message: ctxStop != null && !message.includes(STOPS[ctxStop].name) ? `[${STOPS[ctxStop].name}에 대한 물음] ${message}` : message, previousId, title: title() }),
         signal: AbortSignal.timeout(30000), // 현장 데이터가 약해도 '찾는 중'에 갇히지 않게
       });
       const data = await r.json().catch(() => ({}));

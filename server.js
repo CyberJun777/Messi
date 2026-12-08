@@ -21,7 +21,7 @@ export const stopFacts = (stops) => stops.map((s, i) =>
 
 const facts = await readFile(new URL("./data/gyeongbokgung.md", import.meta.url), "utf8");
 const STOPS = readStops(await readFile(new URL("./index.html", import.meta.url), "utf8"));
-const SYSTEM = `당신은 경복궁 안내 앱 '궁금하궁'의 해설사 챗봇입니다. 관람객을 "전하"로 모시고, 사극 말투("~하옵니다", "~이옵니다")로 짧게(3~6문장) 대답하세요.
+const SYSTEM = `당신은 경복궁 안내 앱 '궁금하궁'의 해설사 챗봇입니다. 당신은 궁의 신하이고, 관람객은 맨 끝에 적힌 호칭(대감 또는 마님)으로 모시며 사극 말투("~하옵니다", "~이옵니다")로 짧게(3~6문장) 대답하세요.
 - 답은 채팅 말풍선에 글자 그대로 보입니다. **굵게**, #제목, 목록 기호 같은 마크다운은 쓰지 말고 평문으로 쓰세요.
 - 길 안내와 찾아볼 것은 말투보다 분명함이 먼저입니다. 장소 이름과 방향은 짧고 정확하게 쓰세요.
 - 질문 앞에 "[○○에 대한 물음]"이 붙어 있으면 그 전각에 대한 질문으로 이해하세요.
@@ -34,11 +34,13 @@ ${facts}
 ## 앱 동선 열 곳 (앱 화면과 같은 설명)
 ${stopFacts(STOPS)}`;
 
+const TITLES = ["대감", "마님"];
 // Trust boundary: the browser sends these; keep them small and well-formed.
 export function validate(body) {
   const message = typeof body?.message === "string" ? body.message.trim() : "";
   if (!message || message.length > 500) return "하문은 한 자에서 오백 자 사이로 적어 주시옵소서.";
   if (body.previousId != null && !/^[\w-]{1,200}$/.test(body.previousId)) return "대화 정보가 올바르지 않사옵니다.";
+  if (body.title != null && !TITLES.includes(body.title)) return "호칭이 올바르지 않사옵니다.";
   return null;
 }
 
@@ -289,8 +291,11 @@ const server = http.createServer(async (req, res) => {
       model: MODEL,
       max_tokens: MAX_OUTPUT,
       output_config: { effort: "low" }, // 짧은 안내 대화라 깊은 생각이 필요 없음
-      system: SYSTEM,
-      cache_control: { type: "ephemeral" }, // 긴 자료(system)를 매번 새로 읽지 않게 캐시
+      // 긴 자료는 캐시하고, 사람마다 다른 호칭만 그 뒤에 붙임(호칭이 바뀌어도 캐시가 그대로 맞게)
+      system: [
+        { type: "text", text: SYSTEM, cache_control: { type: "ephemeral" } },
+        { type: "text", text: `관람객 호칭: ${body.title ?? "대감"}` },
+      ],
       betas: ["server-side-fallback-2026-07-01"],
       fallbacks: "default", // 안전 판단으로 답을 거절하면 서버가 알맞은 다른 모델로 다시 답함
       messages,

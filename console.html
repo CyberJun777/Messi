@@ -278,6 +278,7 @@
     async gate() {
       localStorage.removeItem("gbg-entered"); writeRoute({});
       await load("/?nosplash");
+      if (!localStorage.getItem("gbg-title")) { q('[data-title="대감"]')?.click(); await sleep(500); } // 호칭을 먼저 골라야 입궐됨
       q("#guest")?.click(); mark(1); note("입궐: 궁문이 열리고 동선이 시작됨");
       await sleep(2200); mark(2);
     },
