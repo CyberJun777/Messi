@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { validate, allow, isJson, IMAGE_PATH, readStops, stopFacts, ownedPrevious, remember, historyOf, readCookie, kakaoAuthorizeUrl, nicknameOf, cleanProgress } from "./server.js";
+import { validate, allow, isJson, IMAGE_PATH, readStops, stopFacts, ownedPrevious, remember, historyOf, readCookie, clientIp, kakaoAuthorizeUrl, nicknameOf, cleanProgress } from "./server.js";
 
 test("cleanProgress keeps only real stop numbers and sane times", () => {
   const now = Date.parse("2026-12-07T12:00:00Z");
@@ -60,6 +60,14 @@ test("a conversation continues only for the browser that started it", () => {
   remember("conv-2", "sid-a", past);
   assert.deepEqual(historyOf("conv-2"), past); // 다음 물음 때 다시 보낼 지난 대화
   assert.deepEqual(historyOf("unknown"), []);
+});
+
+test("clientIp trusts the forwarded address only from the local proxy", () => {
+  assert.equal(clientIp("127.0.0.1", "9.9.9.9, 5.5.5.5"), "5.5.5.5"); // 맨 끝은 Caddy가 적은 주소
+  assert.equal(clientIp("::1", "5.5.5.5"), "5.5.5.5");
+  assert.equal(clientIp("8.8.8.8", "5.5.5.5"), "8.8.8.8"); // 바로 붙은 사람이 보낸 머리글은 무시
+  assert.equal(clientIp("127.0.0.1", undefined), "127.0.0.1");
+  assert.equal(clientIp(undefined, undefined), "?");
 });
 
 test("allow caps each visitor at 8 chat calls a minute", () => {

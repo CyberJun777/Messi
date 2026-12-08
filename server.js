@@ -44,7 +44,13 @@ export function validate(body) {
 
 // 요금 방패: 한 사람(IP)당 1분에 8번·하루 40번, 서버 전체 하루 500번까지만 Claude를 부름
 // 한 사람 하루 몫을 따로 두어야, 한 사람이 1분 한도로 계속 보내 한 시간 만에 모두의 하루 몫을 다 쓰지 못함
-// shortcut: memory-only and keyed on the socket address; behind a proxy every visitor shares one IP, so read a trusted forwarded header there.
+// shortcut: counts live in memory and reset on restart; move them to the db file if restarts become frequent.
+// 같은 기계의 Caddy가 넘긴 요청만 X-Forwarded-For를 믿음. 맨 끝 주소가 Caddy가 직접 적은 접속 주소라 방문자가 꾸밀 수 없음
+export function clientIp(socketIp, forwarded) {
+  const local = ["127.0.0.1", "::1", "::ffff:127.0.0.1"].includes(socketIp);
+  const last = local && forwarded ? forwarded.split(",").pop().trim() : "";
+  return last || socketIp || "?";
+}
 const PER_MIN = 8, PER_VISITOR_DAY = 40, PER_DAY = 500;
 const hits = new Map();
 let day = { date: "", count: 0, byIp: new Map() }; // byIp는 허락된 사람만 담기므로 하루 500개를 넘지 않음
@@ -267,7 +273,7 @@ const server = http.createServer(async (req, res) => {
     const error = validate(body);
     if (error) return send(res, 400, { error });
     // 열쇠가 없으면 다시 물어도 소용없으니, 재시도 대신 설명 보기로 안내(클라이언트는 503이면 재시도 버튼을 숨김)
-    const limited = allow(req.socket.remoteAddress ?? "?");
+    const limited = allow(clientIp(req.socket.remoteAddress, req.headers["x-forwarded-for"]));
     if (limited === "minute") return send(res, 429, { error: "하문이 너무 잦사옵니다. 한 숨 돌리시고 잠시 뒤에 다시 하문해 주시옵소서." });
     // 503: 오늘은 다시 물어도 같으니 화면이 재시도 버튼 대신 동선 안내를 보임
     if (limited === "visitor") return send(res, 503, { error: "오늘 하문하실 몫을 다 쓰셨사옵니다. 내일 다시 하문해 주시옵소서. 전각 설명은 동선에서 보실 수 있사옵니다." });
